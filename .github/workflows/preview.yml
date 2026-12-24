@@ -1,0 +1,72 @@
+name: Preview
+
+# Puts a pull request on Vercel when it gets the label `preview`, and at no other time. Vercel builds main and the
+# branches called preview/<number>, and skips every other push. This puts the newest commit of the pull request on that
+# branch, waits for the page, writes its address on the pull request and takes the label off again. So the same label
+# asks for the next one.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.event.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # A pull request from a fork gets a token that may not write, so it cannot ask.
+    if: github.event.label.name == 'preview' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the branch preview/<number> and its commit
+      pull-requests: write # the comment, and taking the label off
+      statuses: read # Vercel's word that the page is up
+    steps:
+      # Nothing of the pull request is checked out or run here.
+      - name: Ask Vercel for a preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.number }}
+          PROJECT: ${{ github.event.repository.name }}
+          TEAM: omeniens-projects
+        run: |
+          set -euo pipefail
+          api() { gh api "repos/$GH_REPO/$1" "${@:2}"; }
+          api "issues/$NUMBER/labels/preview" -X DELETE --silent
+          # The branches of pull requests that are closed by now.
+          for old in $(api git/matching-refs/heads/preview/ --jq '.[].ref | ltrimstr("refs/heads/preview/")'); do
+            if [[ "$old" =~ ^[0-9]+$ && "$(api "pulls/$old" --jq .state)" == closed ]]; then
+              api "git/refs/heads/preview/$old" -X DELETE --silent
+            fi
+          done
+          # An empty commit on top: Vercel builds no commit twice, and it has skipped this one. It keeps the author, whom
+          # Vercel looks at.
+          sha="$(api "pulls/$NUMBER" --jq .head.sha)"
+          commit="$(api "git/commits/$sha" |
+            jq --arg sha "$sha" --arg number "$NUMBER" \
+              '{message: "Preview of pull request \($number) at \($sha[:7])", tree: .tree.sha, parents: [$sha], author: .author}' |
+            api git/commits --input - --jq .sha)"
+          if api "git/ref/heads/preview/$NUMBER" --silent 2> /dev/null; then
+            api "git/refs/heads/preview/$NUMBER" -X PATCH -f sha="$commit" -F force=true --silent
+          else
+            api git/refs -f ref="refs/heads/preview/$NUMBER" -f sha="$commit" --silent
+          fi
+          # Vercel leaves the dots of a name out of its addresses.
+          address="https://${PROJECT//./}-git-preview-$NUMBER-$TEAM.vercel.app"
+          state=pending
+          for _ in $(seq 30); do
+            sleep 3
+            state="$(api "commits/$commit/statuses" --jq '[.[] | select(.context | startswith("Vercel"))][0].state // "pending"')"
+            [[ "$state" == pending ]] || break
+          done
+          case "$state" in
+            success) words="Preview of ${sha:0:7}: $address" ;;
+            pending) words="The preview of ${sha:0:7} is still being built. It will be at $address" ;;
+            *) words="Vercel could not build the preview of ${sha:0:7}. The mark beside the newest commit says why: https://github.com/$GH_REPO/commits/preview/$NUMBER" ;;
+          esac
+          api "issues/$NUMBER/comments" -f body="$words"$'\n\n'"Put the label \`preview\` on again for the newest commit." --silent
+          [[ "$state" != failure && "$state" != error ]]
