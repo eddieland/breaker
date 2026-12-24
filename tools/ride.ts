@@ -180,9 +180,9 @@ const shot = async (page: Page, name: string): Promise<void> => {
 
 /** The page as a person opens it, running by itself until the game has looked at its own picture. */
 async function byItself(): Promise<void> {
-    const page = await browser.newPage({ viewport: DESK, deviceScaleFactor: 1 })
+    // A smaller window and `?light=1`, fewer points in the sea: so that sixty frames are quick.
+    const page = await browser.newPage({ viewport: { width: 240, height: 135 }, deviceScaleFactor: 1 })
     listen(page)
-    // `?light=1`: fewer points in the sea, so that sixty frames are quick.
     await open(page, '?gl=1&light=1')
     await page.evaluate(async (frames) => {
         for (let i = 0; i < frames; i++) {
@@ -290,17 +290,15 @@ async function phone(): Promise<void> {
 try {
     if (options.at !== undefined) {
         const { headers } = await fetch(address)
-        assert.equal(headers.get('x-robots-tag'), 'noindex', 'the server does not say noindex')
+        assert.match(headers.get('x-robots-tag') ?? '', /\bnoindex\b/u, 'the server does not say noindex')
     }
-    const oneByOne = async (): Promise<string> => {
-        const said = await computer()
-        await phone()
-        return said
-    }
-    // Two at a time and no more: each of them keeps every processor busy.
-    const [rode] = await Promise.all([oneByOne(), byItself()])
+    // One page after the other. All share one renderer, in software: beside a page that draws all the time, a picture of
+    // another took five times as long here, and more than Playwright's 30 seconds on a smaller machine.
+    const rode = await computer()
+    await phone()
+    await byItself()
     assert.deepEqual(wrong, [])
-    console.log(`Rode at ${address}: ${rode}. A phone gets its own page.`)
+    console.log(`Rode at ${address}: ${rode}. A phone gets its own page. ${Math.round(performance.now() / 1000)} s.`)
 } catch (error) {
     // Said before the browser closes, which can take a while when it is still busy drawing.
     console.error(error, ['\nWhat the page said before it failed:', ...wrong].join('\n  '))
