@@ -4,6 +4,7 @@
  *
  *   npm run build && npm run ride                      the page in dist/
  *   npm run ride -- --at https://example.com/          a page somewhere else, at its real address
+ *                                                      (behind a proxy: NODE_USE_ENV_PROXY=1 in front of it)
  *   npm run ride -- --shots <folder>                   keeps a picture of the start, the ride and the phone's page
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
@@ -278,7 +279,7 @@ async function phone(): Promise<void> {
     })
     await open(page, '?gl=1&step=1')
     const seen = await run(page, 3000)
-    assert.equal(seen.mode, 'phone')
+    assert.equal(seen.mode, 'phone', 'a phone gets the game and not its own page')
     assert.ok(seen.x > 100, 'the wave does not ride itself')
     assert.match((await page.locator('.br-phone p').textContent()) ?? '', /mouse and a keyboard/u)
     assert.ok(await page.locator('.br-phone button').isVisible())
@@ -292,8 +293,9 @@ try {
         const { headers } = await fetch(address)
         assert.match(headers.get('x-robots-tag') ?? '', /\bnoindex\b/u, 'the server does not say noindex')
     }
-    // One page after the other. All share one renderer, in software: beside a page that draws all the time, a picture of
-    // another took five times as long here, and more than Playwright's 30 seconds on a smaller machine.
+    // One page after the other: all share one renderer, in software, and a page that draws all the time slows the
+    // pictures of another. With two at a time a picture once took more than 30 seconds in CI, probably for that reason.
+    // Should it happen again, the reason is another one: look for it before raising the limit.
     const rode = await computer()
     await phone()
     await byItself()
