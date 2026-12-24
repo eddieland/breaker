@@ -7,6 +7,7 @@
  *   npm run ride -- --shots <folder>                   keeps a picture of the start, the ride and the phone's page
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
+ * It does not notice a sea that stands still or a board that is missing: open the pictures.
  */
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync } from 'node:fs'
@@ -27,6 +28,13 @@ const LOOK_MS = 50
 const RIDE_S = 6
 /** Frames of the live page to wait for: by the 60th the game itself has noticed a blank picture and said so. */
 const FRAMES = 65
+
+/**
+ * How far apart two looks at the page are, at least, when the eyes turned between them, and when the wave went by.
+ * Measured: 50 and 18. Two looks one after the other are 0.5 apart.
+ */
+const TURNED = 15
+const PASSED = 6
 
 interface Seen {
     mode: string
@@ -96,7 +104,48 @@ const contrast = (page: Page, live = false): Promise<number> =>
         return Math.max(...reds) - Math.min(...reds)
     }, live)
 
-const ready = (page: Page) => page.waitForFunction(() => globalThis.breaker !== undefined, null, { timeout: 30_000 })
+/**
+ * What a person sees, the page and all, as small grays: the canvas can be drawn and still not be on the screen. Left
+ * out is the lower part, where the clock and the speed change by themselves.
+ */
+async function look(page: Page): Promise<number[]> {
+    await page.evaluate(() => {
+        globalThis.breaker?.advance(1)
+    })
+    const png = (await page.screenshot()).toString('base64')
+    return page.evaluate(async (data) => {
+        const picture = new Image()
+        picture.src = `data:image/png;base64,${data}`
+        await picture.decode()
+        const [wide, tall] = [24, 9]
+        const small = document.createElement('canvas')
+        small.width = wide
+        small.height = tall
+        const eye = small.getContext('2d')
+        if (eye === null) {
+            throw new Error('no canvas')
+        }
+        eye.drawImage(picture, 0, 0, picture.width, picture.height / 2, 0, 0, wide, tall)
+        const { data: seen } = eye.getImageData(0, 0, wide, tall)
+        return Array.from({ length: wide * tall }, (_, i) => (seen[i * 4] ?? 0) + (seen[i * 4 + 1] ?? 0)).map(
+            (sum) => sum / 2,
+        )
+    }, png)
+}
+
+/** How far two looks are apart, 0 to 255, on average. */
+const apart = (a: readonly number[], b: readonly number[]): number =>
+    a.reduce((sum, gray, i) => sum + Math.abs(gray - (b[i] ?? 0)), 0) / a.length
+
+/** The page's own script waits for the renderer, and the load event for the script: so do not wait for that here. */
+const open = async (page: Page, query: string): Promise<void> => {
+    await page.goto(new URL(query, address).href, { waitUntil: 'commit' })
+    await ready(page)
+}
+
+/** Until the game is there, `breaker` is the page's own `<div id="breaker">`: a browser names elements by their id. */
+const ready = (page: Page) =>
+    page.waitForFunction(() => 'advance' in (globalThis.breaker ?? {}), null, { timeout: 60_000 })
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run npm run build')
@@ -134,8 +183,7 @@ async function byItself(): Promise<void> {
     const page = await browser.newPage({ viewport: DESK, deviceScaleFactor: 1 })
     listen(page)
     // `?light=1`: fewer points in the sea, so that sixty frames are quick.
-    await page.goto(new URL('?gl=1&light=1', address).href)
-    await ready(page)
+    await open(page, '?gl=1&light=1')
     await page.evaluate(async (frames) => {
         for (let i = 0; i < frames; i++) {
             // oxlint-disable-next-line no-await-in-loop -- frames come one after the other
@@ -154,8 +202,7 @@ async function computer(): Promise<string> {
     // `?gl=1`: a machine with no graphics card loses a WebGPU device as soon as it shows a picture.
     const page = await browser.newPage({ viewport: DESK, deviceScaleFactor: 1 })
     listen(page)
-    await page.goto(new URL('?gl=1&step=1', address).href)
-    await ready(page)
+    await open(page, '?gl=1&step=1')
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex')
     let seen = await run(page, 1000)
     assert.equal(seen.mode, 'wait')
@@ -192,7 +239,20 @@ async function computer(): Promise<string> {
     assert.ok(Math.abs(shown - seen.speed * 3.6) < 6, `the page says ${shown} km/h`)
     await shot(page, 'ride')
 
+    // The picture follows the eyes, and the wave goes by.
+    const ahead = await look(page)
+    await turn(page, -300)
+    const aside = await look(page)
+    assert.ok(apart(ahead, aside) > TURNED, `the picture does not turn with the eyes: ${apart(ahead, aside)}`)
+    await turn(page, 300)
+    await run(page, 700)
+    const later = await look(page)
+    assert.ok(apart(ahead, later) > PASSED, `the picture stands still: ${apart(ahead, later)}`)
+
     await page.keyboard.up('KeyD')
+    await page.keyboard.down('KeyA')
+    assert.equal((await run(page, LOOK_MS)).side, -1, 'A does not reach the board')
+    await page.keyboard.up('KeyA')
     await page.keyboard.press('KeyR')
     const again = await run(page, LOOK_MS)
     assert.ok(again.mode === 'ride' && again.timeS < 1, 'R does not start over')
@@ -211,9 +271,12 @@ async function phone(): Promise<void> {
     })
     const page = await context.newPage()
     listen(page)
-    // Whether a mouse is there is a fact of this machine, which no emulation hides: `?phone` stands for it.
-    await page.goto(new URL('?gl=1&step=1&phone', address).href)
-    await ready(page)
+    // This machine has a mouse, which no emulation hides. So the page is told that there is none, as a phone tells it.
+    await page.addInitScript(() => {
+        const asked = globalThis.matchMedia.bind(globalThis)
+        globalThis.matchMedia = (query) => asked(query === '(any-pointer: fine)' ? 'not all' : query)
+    })
+    await open(page, '?gl=1&step=1')
     const seen = await run(page, 3000)
     assert.equal(seen.mode, 'phone')
     assert.ok(seen.x > 100, 'the wave does not ride itself')
@@ -225,12 +288,23 @@ async function phone(): Promise<void> {
 }
 
 try {
-    const [rode] = await Promise.all([computer(), phone(), byItself()])
+    if (options.at !== undefined) {
+        const { headers } = await fetch(address)
+        assert.equal(headers.get('x-robots-tag'), 'noindex', 'the server does not say noindex')
+    }
+    const oneByOne = async (): Promise<string> => {
+        const said = await computer()
+        await phone()
+        return said
+    }
+    // Two at a time and no more: each of them keeps every processor busy.
+    const [rode] = await Promise.all([oneByOne(), byItself()])
     assert.deepEqual(wrong, [])
     console.log(`Rode at ${address}: ${rode}. A phone gets its own page.`)
 } catch (error) {
-    console.error(['What the page said before it failed:', ...wrong].join('\n  '))
-    throw error
+    // Said before the browser closes, which can take a while when it is still busy drawing.
+    console.error(error, ['\nWhat the page said before it failed:', ...wrong].join('\n  '))
+    process.exitCode = 1
 } finally {
     await browser.close()
     await server?.close()

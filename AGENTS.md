@@ -67,5 +67,7 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   only what it looks at.
 - Chromium without a window puts a locked mouse back after every move, which cancels it out. Send `mousemove` events to
   turn the eyes, as `tools/ride.ts` does.
+- Until the game has started, `globalThis.breaker` is the page's `<div id="breaker">`, since a browser names elements by
+  their id. A script has to wait for `breaker.advance`.
 - `?step=1` stops the game's clock but not the browser's: styles still move in real time.
 - Look up a three symbol in `node_modules/three` before you use it: older releases differ.

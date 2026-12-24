@@ -10,7 +10,7 @@ import type { Gfx } from './gfx.ts'
 const LOOKS = [4, 20, 60] as const
 const WIDE = 16
 const TALL = 24
-/** Out of 255. Any real frame of either game is far above this; an empty canvas is one flat color. */
+/** Out of 255. Any real frame of the game is far above this; an empty canvas is one flat color. */
 const FLAT = 6
 
 /**
