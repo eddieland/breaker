@@ -4,6 +4,11 @@ Breaker is a game for a computer with a mouse and a keyboard: a deterministic co
 without a screen, and the page around it (`src/app`, three.js with TSL). The README says what is in it and what was
 measured, `docs/roadmap.md` what comes next.
 
+## Why this exists
+
+A game made for fun and for learning. It is meant to wow, and it does not yet (written down 2026-12-24).
+`docs/roadmap.md` says what comes next and why the feel goes first.
+
 ## Commands
 
 npm, and the Node in `.nvmrc`.
