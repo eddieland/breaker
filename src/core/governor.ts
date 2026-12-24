@@ -1,4 +1,6 @@
 /**
+ * From eddieland/cutaway (packages/core).
+ *
  * Resolution governor: trades pixels for frame time. When frames run long it lowers the
  * device pixel ratio a notch; when they have been comfortable for a while it tries a notch
  * higher, and backs off for longer each time that attempt fails.
