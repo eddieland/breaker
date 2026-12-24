@@ -19,9 +19,9 @@ What they say goes ahead of everything below.
 
 - **There is no second minute.** The course is one minute long, always the same, and a careful rider gets home clean the
   first time.
-- **Riding well makes the wave go away.** The game promises a break at your neck, and the bots show the opposite: those
-  who ride well are 300 to 360 m ahead of it half of the time, where the water gives only a fifth of its push. Only the
-  clumsy one stays near it.
+- **Riding well makes the wave go away.** The game promises a break at your neck, and the bots show the opposite: the
+  three calm ones are about 300 to 360 m ahead of it half of the time, where the water gives only a sixth of its push,
+  and the one that pumps about 220 m. Only the clumsy one stays near it.
 - **The calm line is the fastest.** The bot that keeps to the middle needs 57 s, the one that climbs before the gaps 60
   s, and the one that pumps up and down 63 s. Nothing is gained by daring, so there is nothing to get better at.
 - **Your best ride is a mark on a small map**, not somebody on the water beside you.
