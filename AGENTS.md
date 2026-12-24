@@ -1,8 +1,8 @@
 # Rules for agents
 
-Breaker is a game for a computer with a mouse and a keyboard: a deterministic core (`src/core`) that bots can ride
-without a screen, and the page around it (`src/app`, three.js with TSL). The README says what is in it and what was
-measured, `docs/roadmap.md` what comes next.
+Breaker is a game for a computer with a mouse and a keyboard, and for a phone that is tilted: a deterministic core
+(`src/core`) that bots can ride without a screen, and the page around it (`src/app`, three.js with TSL). The README says
+what is in it and what was measured, `docs/roadmap.md` what comes next.
 
 ## Commands
 
@@ -16,7 +16,7 @@ npm run verify                  # check, then the build: run it before every pus
 npm run fmt                     # formats in place; do not arrange anything by hand
 npm run build && npm run ride   # opens the built page and rides for a moment, a minute; --shots <folder> keeps pictures
 npm run ride -- --at <address>  # the same on a page that is already up, at its real address
-npm run bot                     # one ride of each bot; add a part of a name to follow one, or crowd for the README's table
+npm run bot                     # one ride of each bot; add part of a name to follow one, crowd or tilt for the README's tables
 ```
 
 You cannot see or feel the game. After a change to the picture, keep the pictures of `npm run ride` and open them. It
@@ -40,8 +40,9 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
 ## Never
 
 - **It is made for a computer, and not held back for a phone.** No touch controls, and no look or speed given up so that
-  a phone could keep up. A phone gets the friendly page: the wave rides itself, and the page says in plain words what
-  the game needs.
+  a phone could keep up. On a phone the wave rides itself until somebody taps "Tilt to play"; after that the phone's
+  lean is the only thing that steers. What helps tilting goes into `src/core/lean.ts` and never into `stepRider`, which
+  the mouse rides on too.
 - **The rider and the picture read the same curves** (`SLICES` and `sliceAt` in `src/core/wave.ts`). Never give one of
   them a shape of its own: water that is not where it looks is felt at once.
 - **No empty screen.** A scene that does not draw falls back to WebGL 2, or says in plain words that it cannot draw
@@ -61,13 +62,19 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   after a change to the wave or the rider, and update the README's table.
 - The bots correct themselves and know the course, so they hide what is unfair to a person who sees it for the first
   time.
-- A best ride is kept as places along the course, four a second (`KEEP` in `src/app/main.ts`). A change to the course or
-  to how fast one rides makes the kept rides wrong: give the store a new name.
+- A best ride is kept as places along the course, four a second (`KEEP` and `KEEP_TILT` in `src/app/main.ts`). A change
+  to the course or to how fast one rides makes the kept rides wrong: give the store a new name.
 - A frame of the whole sea takes a second or two in software. `npm run ride` moves the game without drawing and draws
   only what it looks at.
 - Chromium without a window puts a locked mouse back after every move, which cancels it out. Send `mousemove` events to
   turn the eyes, as `tools/ride.ts` does.
 - Until the game has started, `globalThis.breaker` is the page's `<div id="breaker">`, since a browser names elements by
   their id. A script has to wait for `breaker.advance`.
+- **Tilt.** An iPhone asks for the sensors only inside a tap: nothing may be awaited before `requestPermission`
+  (`src/app/motion.ts`), and it needs https. Chromium has `requestPermission` as well, and says no without a window. No
+  header blocks the sensors today; a `Permissions-Policy` would have to leave `accelerometer`, `gyroscope` and
+  `screen-wake-lock` alone. Chrome sends no readings while a phone lies still, so silence is not a fault.
+- Rides by tilt are bots' rides on invented readings (`tools/phone.ts`): nobody has felt one yet. After a change to it,
+  run `npm run bot -- tilt` and update the README's second table.
 - `?step=1` stops the game's clock but not the browser's: styles still move in real time.
 - Look up a three symbol in `node_modules/three` before you use it: older releases differ.

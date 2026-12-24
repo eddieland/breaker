@@ -1,11 +1,11 @@
 /**
  * Opens the built page as on a computer, clicks, and rides for a moment with the mouse and the keyboard. Then opens it
- * as a phone does, which has to get its friendly page and not the game.
+ * as a phone does: the wave rides itself, and after a tap, a no, another tap and a yes, it is ridden by tilting.
  *
  *   npm run build && npm run ride                      the page in dist/
  *   npm run ride -- --at https://example.com/          a page somewhere else, at its real address
  *                                                      (behind a proxy: NODE_USE_ENV_PROXY=1 in front of it)
- *   npm run ride -- --shots <folder>                   keeps a picture of the start, the ride and the phone's page
+ *   npm run ride -- --shots <folder>                   keeps a picture of the start, the ride and the phone's pages
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
  * It does not notice a sea that stands still or a board that is missing: open the pictures.
@@ -18,6 +18,10 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright'
 import type { Page } from 'playwright'
 import { preview } from 'vite'
+
+import { FEELS } from '../src/core/tilt.ts'
+import { STEADY, readingOf, sees } from './phone.ts'
+import type { Hold, Move } from './phone.ts'
 
 const { values: options } = parseArgs({ options: { at: { type: 'string' }, shots: { type: 'string' } } })
 
@@ -262,8 +266,39 @@ async function computer(): Promise<string> {
     return `${Math.round(seen.x)} m in ${seen.timeS.toFixed(1)} s, ${Math.round(top * 3.6)} km/h at best`
 }
 
-/** On a phone: the wave rides itself, and the page says in plain words what the game is for. */
-async function phone(): Promise<void> {
+/** What the page is told of the phone it runs on. */
+interface Pretend {
+    /** What an iPhone's person answers. */
+    allowed: string
+    angle: number
+    reading: { alpha: number; beta: number; gamma: number }
+}
+
+const UPRIGHT: Hold = { pitch: 70 }
+const ACROSS: Hold = { pitch: 50, screen: 90 }
+
+/** The phone is held like this from now on: the page hears it sixty times a second, as from a sensor. */
+const holdIt = (page: Page, hold: Hold, move: Move = {}): Promise<void> =>
+    page.evaluate(
+        ({ screen: angle, ...reading }) => {
+            Object.assign(Reflect.get(globalThis, 'pretend'), { angle, reading })
+            // One at once, so that nothing here depends on how busy the machine is.
+            dispatchEvent(new DeviceOrientationEvent('deviceorientation', reading))
+        },
+        readingOf(hold, move),
+    )
+
+const leaned = (page: Page): Promise<{ lean: number; roll: number; rider: Parameters<typeof sees>[0] }> =>
+    page.evaluate(() => {
+        const { tilt, rider } = globalThis.breaker?.game ?? {}
+        if (tilt === null || tilt === undefined || rider === undefined) {
+            throw new Error('the phone does not steer')
+        }
+        return { lean: tilt.lean, roll: tilt.roll, rider: { ...rider } }
+    })
+
+/** On a phone: the wave rides itself, and goes on doing so after a no. After a yes it is ridden by tilting. */
+async function phone(): Promise<string> {
     const context = await browser.newContext({
         viewport: { width: 390, height: 664 },
         deviceScaleFactor: 1,
@@ -273,34 +308,102 @@ async function phone(): Promise<void> {
     const page = await context.newPage()
     listen(page)
     // This machine has a mouse, which no emulation hides. So the page is told that there is none, as a phone tells it.
+    // And it has no sensors: the page is told that too, and asks for them as on an iPhone.
     await page.addInitScript(() => {
         const asked = globalThis.matchMedia.bind(globalThis)
         globalThis.matchMedia = (query) => asked(query === '(any-pointer: fine)' ? 'not all' : query)
+        const pretend: Pretend = { allowed: 'denied', angle: 0, reading: { alpha: 0, beta: 70, gamma: 0 } }
+        Object.assign(globalThis, { pretend })
+        Object.assign(DeviceOrientationEvent, { requestPermission: () => Promise.resolve(pretend.allowed) })
+        Object.defineProperty(globalThis, 'orientation', { get: () => pretend.angle })
+        setInterval(() => {
+            dispatchEvent(new DeviceOrientationEvent('deviceorientation', pretend.reading))
+        }, 16)
     })
     await open(page, '?gl=1&step=1')
-    const seen = await run(page, 3000)
+    let seen = await run(page, 3000)
     assert.equal(seen.mode, 'phone', 'a phone gets the game and not its own page')
     assert.ok(seen.x > 100, 'the wave does not ride itself')
-    assert.match((await page.locator('.br-phone p').textContent()) ?? '', /mouse and a keyboard/u)
-    assert.ok(await page.locator('.br-phone button').isVisible())
+    const words = page.locator('.br-phone p')
+    assert.match((await words.textContent()) ?? '', /mouse and a keyboard/u)
     assert.ok((await contrast(page)) > 30, 'the page for a phone is blank')
     await shot(page, 'phone')
+
+    const play = page.getByRole('button', { name: 'Tilt to play' })
+    await play.tap()
+    await page.waitForFunction(() => document.querySelector('.br-phone p')?.textContent.includes('did not allow'))
+    const { x } = seen
+    seen = await run(page, 500)
+    assert.ok(seen.mode === 'phone' && seen.x > x, 'after a no the wave does not go on riding itself')
+
+    await page.evaluate(() => {
+        Object.assign(Reflect.get(globalThis, 'pretend'), { allowed: 'granted' })
+    })
+    await play.tap()
+    await page.waitForFunction(
+        () => 'mode' in (globalThis.breaker?.game ?? {}) && globalThis.breaker?.game.mode === 'ride',
+    )
+    await holdIt(page, UPRIGHT)
+    await run(page, 1500)
+    let wrist = 0
+    let top = 0
+    while (seen.mode !== 'ride' || seen.timeS < RIDE_S) {
+        // oxlint-disable-next-line no-await-in-loop -- one look after the other is what riding is
+        const { rider } = await leaned(page)
+        wrist += (sees(rider, STEADY) * FEELS.normal - wrist) * 0.4
+        // oxlint-disable-next-line no-await-in-loop -- as above
+        await holdIt(page, UPRIGHT, { wheel: wrist })
+        // oxlint-disable-next-line no-await-in-loop -- as above
+        seen = await run(page, LOOK_MS)
+        assert.equal(seen.mode, 'ride')
+        top = Math.max(top, seen.speed)
+    }
+    assert.equal(seen.falls, 0, 'fell on the first wall, by tilt')
+    assert.ok(seen.x > 250 && top > 45, `not riding by tilt: ${seen.x} m along, ${top} m/s at best`)
+    await holdIt(page, UPRIGHT, { wheel: 12 })
+    await run(page, 250)
+    const { lean, roll } = await leaned(page)
+    assert.ok(lean > 0.5 && Math.abs(roll - 0.21) < 0.02, `12 degrees to the right are felt as ${lean}, ${roll}`)
+    assert.ok((await contrast(page)) > 30, 'the ride by tilt is blank')
+    await shot(page, 'tilt')
+
+    await page.touchscreen.tap(195, 200)
+    await run(page, 250)
+    assert.equal((await leaned(page)).lean, 0, 'a tap does not set the middle')
+
+    // The phone goes over on its side: the ride waits, and goes on from the new way of holding it.
+    await holdIt(page, ACROSS)
+    assert.equal((await run(page, LOOK_MS)).mode, 'pause', 'the ride goes on while the screen turns')
+    await page.getByRole('button', { name: 'Calm' }).tap()
+    await page.getByRole('button', { name: 'Go on' }).tap()
+    seen = await run(page, 600)
+    assert.equal(seen.mode, 'ride')
+    assert.equal((await leaned(page)).lean, 0, 'the middle is not where the phone is now')
+    assert.equal(await page.evaluate(() => localStorage.getItem('breaker-tilt')), '{"on":true,"feel":"calm"}')
+
+    await page.getByRole('button', { name: 'Pause' }).tap()
+    await page.getByRole('button', { name: 'Stop tilting' }).tap()
+    assert.equal((await run(page, LOOK_MS)).mode, 'phone', 'the wave does not ride itself again')
+    assert.ok(await play.isVisible())
     await context.close()
+    return `${Math.round(top * 3.6)} km/h at best by tilt`
 }
 
 try {
     if (options.at !== undefined) {
         const { headers } = await fetch(address)
         assert.match(headers.get('x-robots-tag') ?? '', /\bnoindex\b/u, 'the server does not say noindex')
+        const policy = headers.get('permissions-policy') ?? ''
+        assert.doesNotMatch(policy, /(accelerometer|gyroscope|screen-wake-lock)=\(\)/u, 'a header blocks the sensors')
     }
     // One page after the other: all share one renderer, in software, and a page that draws all the time slows the
     // pictures of another. With two at a time a picture once took more than 30 seconds in CI, probably for that reason.
     // Should it happen again, the reason is another one: look for it before raising the limit.
     const rode = await computer()
-    await phone()
+    const tilted = await phone()
     await byItself()
     assert.deepEqual(wrong, [])
-    console.log(`Rode at ${address}: ${rode}. A phone gets its own page. ${Math.round(performance.now() / 1000)} s.`)
+    console.log(`Rode at ${address}: ${rode}, and ${tilted}. ${Math.round(performance.now() / 1000)} s.`)
 } catch (error) {
     // Said before the browser closes, which can take a while when it is still busy drawing.
     console.error(error, ['\nWhat the page said before it failed:', ...wrong].join('\n  '))

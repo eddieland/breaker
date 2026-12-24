@@ -16,7 +16,7 @@ function svg(name: string, attributes: Record<string, string>): SVGElement {
 
 const acrossOf = (x: number): number => Math.max(0, Math.min(1, x / FINISH_M)) * WIDE
 
-export function createHud(root: HTMLElement) {
+export function createHud(root: HTMLElement, phone: boolean) {
     const hud = el('div', 'br-hud')
     const title = el('div', 'br-title', 'Breaker')
     const time = el('div', 'br-time')
@@ -59,7 +59,7 @@ export function createHud(root: HTMLElement) {
     const end = el('div', 'br-end')
     const endTime = el('b')
     const endMore = el('span')
-    const endAgain = el('em', '', 'click to ride again')
+    const endAgain = el('em', '', phone ? 'tap to ride again' : 'click to ride again')
     end.append(endTime, endMore, endAgain)
     const mist = el('div', 'br-mist')
     const flash = el('div', 'br-flash')

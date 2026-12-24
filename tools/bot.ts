@@ -1,8 +1,12 @@
-/** Riders without eyes: they show what the wave asks for, and how hard it is. Run: npm run bot, or npm run bot -- crowd */
+/**
+ * Riders without eyes: they show what the wave asks for, and how hard it is. Run: npm run bot, npm run bot -- crowd, or
+ * npm run bot -- tilt.
+ */
 import { createRider, dropFirst, dropIn, stepRider } from '../src/core/rider.ts'
 import type { Hands, Rider } from '../src/core/rider.ts'
 import { eyesAhead, steerToward } from '../src/core/steady.ts'
 import { DROPS } from '../src/core/wave.ts'
+import { CARVER, CLUMSY, HOLDS, STEADY, rideByMouse, rideByTilt } from './phone.ts'
 
 export type Mind = (rider: Rider, hands: Hands, i: number) => void
 
@@ -82,13 +86,37 @@ function crowd(people: number): void {
                 own(rider, hands, lags ? i + person * 37 : i)
             })
         })
-        const home = rides.filter((each) => each.home)
-        const clean = home.filter((each) => each.falls.length === 0).length
-        const falls = home.reduce((sum, each) => sum + each.falls.length, 0) / Math.max(1, home.length)
-        const times = home.map((each) => each.timeS)
-        const span = `${Math.min(...times).toFixed(1)} to ${Math.max(...times).toFixed(1)} s`
-        const how = home.length === 0 ? '' : `, ${clean} without a fall, ${falls.toFixed(1)} falls a ride, ${span}`
-        console.log(`${name}: ${home.length} of ${people} home${how}`)
+        say(name, rides)
+    }
+}
+
+function say(name: string, rides: readonly Ride[]): void {
+    const home = rides.filter((each) => each.home)
+    const clean = home.filter((each) => each.falls.length === 0).length
+    const falls = home.reduce((sum, each) => sum + each.falls.length, 0) / Math.max(1, home.length)
+    const times = home.map((each) => each.timeS)
+    const span = `${Math.min(...times).toFixed(1)} to ${Math.max(...times).toFixed(1)} s`
+    const how = home.length === 0 ? '' : `, ${clean} without a fall, ${falls.toFixed(1)} falls a ride, ${span}`
+    console.log(`${name}: ${home.length} of ${rides.length} home${how}`)
+}
+
+/** The same late and shaky hands on a mouse and on a phone, every way to hold one, and phones that nobody moves. */
+function tilts(people: number): void {
+    const each = (by: (person: number) => Ride): Ride[] => Array.from({ length: people }, (_, person) => by(person))
+    const hands = { steady: STEADY, 'carves up and down': CARVER, clumsy: CLUMSY }
+    const sitting = HOLDS['sitting, sideways'] ?? { pitch: 50 }
+    for (const [name, hand] of Object.entries(hands)) {
+        const mouse = each((person) => rideByMouse(hand, person))
+        const tilt = each((person) => rideByTilt(hand, sitting, person))
+        say(`${name}, with a mouse`, mouse)
+        say(`${name}, by tilt`, tilt)
+    }
+    for (const [name, hold] of Object.entries(HOLDS)) {
+        const rides = each((person) => rideByTilt(CLUMSY, hold, person))
+        say(`clumsy, by tilt, ${name}`, rides)
+    }
+    for (const deg of [0, 3, 4, 5, 6, 8, 10, 14, 25]) {
+        say(`by tilt, held at ${deg} degrees and never moved`, [rideByTilt(deg, sitting)])
     }
 }
 
@@ -96,12 +124,14 @@ if (process.argv[1]?.endsWith('bot.ts') === true) {
     const only = process.argv[2]
     if (only === 'crowd') {
         crowd(24)
+    } else if (only === 'tilt') {
+        tilts(24)
     }
     for (const [name, mind] of Object.entries(MINDS)) {
         if (only === undefined) {
             const { timeS, falls, home } = ride(mind)
             console.log(`${home ? 'home' : 'LOST'} ${timeS.toFixed(1)} s  ${name}  ${falls.join(', ')}`)
-        } else if (only !== 'crowd' && name.includes(only)) {
+        } else if (only !== 'crowd' && only !== 'tilt' && name.includes(only)) {
             ride(mind, (r, i) => {
                 if (i % 30 === 0 && i < 120 * Number(process.argv[3] ?? 30)) {
                     console.log(

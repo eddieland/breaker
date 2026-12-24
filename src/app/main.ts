@@ -1,28 +1,33 @@
 /**
  * Breaker, a game for a computer: ride one collapsing wave to its end. Click, and you are already falling.
  * Mouse to look, D into the wall, A away from it. R starts over. The README lists what the address takes.
+ * On a phone the wave rides itself until somebody chooses to tilt the phone (phone.ts).
  */
 import { ACESFilmicToneMapping, PerspectiveCamera, Vector3 } from 'three'
 import type { RenderPipeline } from 'three/webgpu'
 
 import { ResolutionGovernor } from '../core/governor.ts'
+import { alongAt, stepLeaning } from '../core/lean.ts'
 import { STEP_S, createRider, dropFirst, dropIn, keepOut, stepRider } from '../core/rider.ts'
 import type { Hands, Rider } from '../core/rider.ts'
 import { steadyMind } from '../core/steady.ts'
+import type { Tilt } from '../core/tilt.ts'
 import { DROPS, footAt, smooth } from '../core/wave.ts'
 import { Watch, openGfx, sayItFailed } from './begin.ts'
-import { el } from './dom.ts'
 import type { Gfx } from './gfx.ts'
 import { createGlow } from './glow.tsl.ts'
 import { createHud } from './hud.ts'
+import { openPhone } from './phone.ts'
 import { buildScene } from './scene.ts'
 
 import './style.css'
 import { createSound } from './sound.ts'
 
-type Mode = 'wait' | 'ride' | 'home' | 'pause' | 'phone'
+export type Mode = 'wait' | 'ride' | 'home' | 'pause' | 'phone'
 
 const KEEP = 'breaker-1'
+/** Rides by tilting are kept apart: the break runs harder there. */
+const KEEP_TILT = 'breaker-tilt-1'
 const NOTE_S = 0.25
 /** Before the first click you look back at what is coming; then the eyes swing round to the way out. */
 const BACK_YAW = -2.62
@@ -49,9 +54,9 @@ declare global {
     var breaker: Probe | undefined
 }
 
-function readBest(): Best | null {
+function readBest(from: string): Best | null {
     try {
-        const kept: unknown = JSON.parse(localStorage.getItem(KEEP) ?? 'null')
+        const kept: unknown = JSON.parse(localStorage.getItem(from) ?? 'null')
         if (typeof kept !== 'object' || kept === null || !('timeS' in kept) || !('trail' in kept)) {
             return null
         }
@@ -64,8 +69,18 @@ function readBest(): Best | null {
     }
 }
 
-class Game {
+/** How far the view goes with the phone, as a window onto the wave: all of its roll, and half of its tip. */
+const WINDOW_TIP = 0.55
+/** The eyes move over the rail with the body, in meters for each radian: near things slide past far ones. */
+const WINDOW_SHIFT = 0.9
+
+export class Game {
     mode: Mode = 'wait'
+    /** The phone in the hands, while it steers. */
+    tilt: Tilt | null = null
+    /** Told of every change of mode, and of every frame. */
+    onMode: ((mode: Mode) => void) | null = null
+    onFrame: ((dtS: number) => void) | null = null
     readonly rider = createRider()
     readonly hands: Hands = { side: 0, ahead: 0, yaw: 0 }
     pitch = -0.12
@@ -80,7 +95,9 @@ class Game {
     private readonly eyeUp = new Vector3(0, 1, 0)
     private readonly look = new Vector3()
     private readonly keys = new Set<string>()
-    private best = readBest()
+    private readonly calm = matchMedia('(prefers-reduced-motion: reduce)')
+    private keep = KEEP
+    private best = readBest(KEEP)
     private trail: number[] = []
     private restS = 0
     private modeS = 0
@@ -93,7 +110,7 @@ class Game {
         this.gfx = gfx
         this.camera.name = 'eyes'
         this.sea = buildScene(light ? 360 : 760, light ? 2200 : 12000)
-        this.hud = createHud(surface)
+        this.hud = createHud(surface, phone)
         const { renderer } = gfx
         renderer.toneMapping = ACESFilmicToneMapping
         renderer.toneMappingExposure = 1.05
@@ -108,6 +125,34 @@ class Game {
         this.mode = mode
         this.modeS = 0
         this.hud.setMode(mode)
+        this.onMode?.(mode)
+    }
+
+    /** Sound may only start inside a tap, and the tap that asks for the sensors is over once they are allowed. */
+    wake(): void {
+        this.sound.wake()
+    }
+
+    /** A wave that rides itself is silent, and so is a page that nobody looks at. */
+    sleep(): void {
+        this.sound.sleep()
+    }
+
+    /** From here on the phone steers, and a ride begins. */
+    takeTilt(tilt: Tilt): void {
+        this.tilt = tilt
+        this.keep = KEEP_TILT
+        this.best = readBest(KEEP_TILT)
+        this.wait()
+        this.setMode('ride')
+    }
+
+    /** The wave rides itself again. */
+    dropTilt(): void {
+        this.tilt = null
+        this.sleep()
+        this.wait()
+        this.setMode('phone')
     }
 
     wait(): void {
@@ -173,9 +218,15 @@ class Game {
     frame(dtS: number, drawn = true): void {
         const { rider, hands, hud, sound } = this
         this.modeS += dtS
+        const { tilt } = this
+        tilt?.step(dtS)
         if (this.mode === 'ride' || this.mode === 'phone') {
-            this.readKeys()
-            this.swing(dtS)
+            if (tilt === null) {
+                this.readKeys()
+                this.swing(dtS)
+            } else {
+                this.lookByTilt(tilt, dtS)
+            }
             this.restS = Math.min(this.restS + dtS, 0.1)
             const { mode } = this
             // `watch` ends the ride in the middle of a frame.
@@ -184,7 +235,11 @@ class Game {
                 if (mode === 'phone') {
                     steadyMind(rider, hands)
                 }
-                stepRider(rider, hands)
+                if (tilt === null) {
+                    stepRider(rider, hands)
+                } else {
+                    stepLeaning(rider, tilt.lean)
+                }
                 if (rider.timeS > this.trail.length * NOTE_S) {
                     this.trail.push(Math.round(rider.x))
                 }
@@ -225,6 +280,7 @@ class Game {
         const speed = Math.hypot(rider.vx, rider.vy, rider.vz)
         hud.frame(rider.timeS, speed, rider.x, rider.breakX, this.ghostX(), this.gapS())
         hud.press(hands.side)
+        this.onFrame?.(dtS)
         if (drawn) {
             this.pipeline.render()
         }
@@ -243,6 +299,19 @@ class Game {
         const step = smooth(0, SWING_S, this.swingS) - before
         this.hands.yaw += (0.12 - BACK_YAW) * step
         this.pitch += -0.08 * step
+    }
+
+    /** With a phone the eyes follow the board: along the wall, into a climb, and down a drop. */
+    private lookByTilt(tilt: Tilt, dtS: number): void {
+        const { rider, hands } = this
+        const calm = this.calm.matches
+        const speed = Math.max(20, Math.hypot(rider.vx, rider.vy, rider.vz))
+        const yaw = alongAt(rider.x) + tilt.lean * (calm ? 0.12 : 0.36)
+        const pitch = -0.13 + (calm ? 0 : 0.34 * rider.contact * (rider.vy / speed))
+        // At the start they come round from the break, which takes a moment.
+        const quick = 1 + 8 * smooth(0, 1.2, this.modeS)
+        hands.yaw += (yaw - hands.yaw) * (1 - Math.exp(-dtS * quick))
+        this.pitch += (pitch - this.pitch) * (1 - Math.exp(-dtS * 3.5))
     }
 
     private readKeys(): void {
@@ -274,7 +343,7 @@ class Game {
             if (this.best === null || rider.timeS < this.best.timeS) {
                 this.best = { timeS: rider.timeS, trail: this.trail }
                 try {
-                    localStorage.setItem(KEEP, JSON.stringify(this.best))
+                    localStorage.setItem(this.keep, JSON.stringify(this.best))
                 } catch {
                     // A private window keeps nothing.
                 }
@@ -331,13 +400,20 @@ class Game {
             rider.y + rider.vy * rest + (up.y / long) * tall + 0.25 + Math.sin(this.lag) * shake,
             rider.z + rider.vz * rest + (up.z / long) * tall + Math.sin(this.lag * 1.37) * shake,
         )
+        // The phone as a window: the horizon stays level in the room while the phone is leaned.
+        const window = this.calm.matches ? null : this.tilt
+        const roll = window?.roll ?? 0
+        const pitch = this.pitch + (window?.tip ?? 0) * WINDOW_TIP
+        camera.position.x -= Math.sin(hands.yaw) * roll * WINDOW_SHIFT
+        camera.position.z += Math.cos(hands.yaw) * roll * WINDOW_SHIFT
         keepOut(rider, camera.position, 0.85)
-        const flat = Math.cos(this.pitch)
-        this.look.set(Math.cos(hands.yaw) * flat, Math.sin(this.pitch), Math.sin(hands.yaw) * flat)
+        const flat = Math.cos(pitch)
+        this.look.set(Math.cos(hands.yaw) * flat, Math.sin(pitch), Math.sin(hands.yaw) * flat)
         this.eyeUp.set(0, 1, 0).addScaledVector(up, 0.42 * wet)
         camera.up.lerp(this.eyeUp.normalize(), Math.min(1, dtS * 5)).normalize()
         this.look.add(camera.position)
         camera.lookAt(this.look)
+        camera.rotateZ(-roll)
         const wide = 74 + 30 * smooth(30, 100, speed)
         if (Math.abs(camera.fov - wide) > 0.03) {
             camera.fov += (wide - camera.fov) * Math.min(1, dtS * 3 + 0.02)
@@ -347,44 +423,12 @@ class Game {
     }
 }
 
-/** To the phone's own share sheet, or the clipboard where there is none. True when it was copied. */
-async function share(): Promise<boolean> {
-    try {
-        await navigator.share({ title: 'Breaker', url: location.href })
-        return false
-    } catch {
-        await navigator.clipboard.writeText(location.href)
-        return true
-    }
-}
-
 /** One word for a fall, so that the next try can be different. */
 function reasonOf(rider: Rider): string {
     if (rider.state === 'swallowed') {
         return 'the break caught you'
     }
     return rider.up > 1.05 ? 'over the back' : 'too slow, too low'
-}
-
-function invite(surface: HTMLElement): void {
-    const box = el('div', 'br-phone')
-    box.append(
-        el(
-            'p',
-            '',
-            'This wave is ridden with a mouse and a keyboard. Here it rides itself. Open it on a computer to ride.',
-        ),
-    )
-    const send = el('button', '', 'Send the link to yourself')
-    send.type = 'button'
-    send.addEventListener('click', () => {
-        void share().then((copied) => {
-            send.textContent = copied ? 'Link copied' : 'Send the link to yourself'
-            return copied
-        })
-    })
-    box.append(send)
-    surface.append(box)
 }
 
 async function main(): Promise<void> {
@@ -413,7 +457,7 @@ async function main(): Promise<void> {
     fit()
     addEventListener('resize', fit)
     if (phone) {
-        invite(surface)
+        openPhone(surface, game)
     } else {
         surface.addEventListener('mousedown', () => {
             if (document.pointerLockElement !== canvas) {
