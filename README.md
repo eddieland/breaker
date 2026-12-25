@@ -86,9 +86,9 @@ each. They are not the hands of the table above, which are never late.
 | clumsy, by tilt, lying on the back | 24       | 23             | 0.0          | 59 to 72 s  |
 
 By tilt the break runs up to 20 m/s harder after whoever gets away from it, so it is about 140 m behind instead of 300.
-That, and a lean that works on any wall, are the two rules that differ (`src/core/lean.ts`). A phone held still between
-3 and 5 degrees to the right gets home without a fall too; at 6 to 8 degrees it falls on the way, and level or from 10
-degrees on it never gets there.
+Two more rules differ: a lean works on any wall, and the flat sea in front of the wave carries (`src/core/lean.ts`). A
+phone held still between 3 and 5 degrees to the right gets home without a fall too; at 6 to 8 degrees it falls on the
+way, and level or from 10 degrees on it never gets there.
 
 A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.4 degrees behind, and a
 tremble of half a degree nine times a second comes through as 0.13.
