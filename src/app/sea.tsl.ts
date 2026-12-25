@@ -1,6 +1,6 @@
 /**
- * The look: one low sun behind the wall. Water is ink where it is thick and burns green and gold where it is thin, so
- * the light itself says where the lip is, where the wave is steep, and where the way out is.
+ * The look: a light behind the wall. Water is dark where it is thick and burns where it is thin, so the light itself says
+ * where the lip is, where the wave is steep, and where the way out is. Its colors come from moods.ts.
  */
 import { AdditiveBlending, DoubleSide, Vector3 } from 'three'
 import type { DataTexture } from 'three'
@@ -44,7 +44,8 @@ import {
 import { MeshBasicNodeMaterial } from 'three/webgpu'
 import type { Node } from 'three/webgpu'
 
-import { ACROSS, FACE } from '../core/wave.ts'
+import { ACROSS, FACE, ROWS } from '../core/wave.ts'
+import { eachPart } from './moods.ts'
 
 /** Points over the open sea, on either side of the wave. */
 export const SEA = 26
@@ -57,24 +58,22 @@ export function createLight() {
         inside: uniform(0),
         /** 0 at the start of the last room, 1 out in the open light. */
         home: uniform(0),
-        sun: uniform(normalizeXYZ(0.8, 0.17, 0.5)),
+        sun: uniform(new Vector3(0.8, 0.17, 0.5).normalize()),
+        /** The sky and the air of the stretch where the rider is. */
+        mood: eachPart(() => uniform(new Vector3())),
     }
 }
 export type Light = ReturnType<typeof createLight>
 
-function normalizeXYZ(x: number, y: number, z: number) {
-    const long = Math.hypot(x, y, z)
-    return new Vector3(x / long, y / long, z / long)
-}
-
-/** The sky in a direction: ink overhead, a burning strip under long clouds. */
+/** The sky in a direction: dark overhead, a bright strip at the horizon under long clouds. */
 export function skyColor(dir: Node<'vec3'>, light: Light, noise: DataTexture): Node<'vec3'> {
+    const { mood } = light
     const up = max(dir.y, 0)
     const toSun = max(dot(dir, light.sun), 0)
     const near = pow(toSun, 3)
-    const high = mix(vec3(0.035, 0.05, 0.13), vec3(0.012, 0.018, 0.06), smoothstep(0.2, 0.9, up))
-    const middle = mix(vec3(0.1, 0.07, 0.19), vec3(0.62, 0.17, 0.16), near)
-    const low = mix(vec3(0.2, 0.11, 0.22), vec3(1.9, 0.72, 0.2), pow(toSun, 2))
+    const high = mix(mood.high, mood.zenith, smoothstep(0.2, 0.9, up))
+    const middle = mix(mood.middle, mood.middleSun, near)
+    const low = mix(mood.low, mood.lowSun, pow(toSun, 2))
     const open = mix(low, mix(middle, high, smoothstep(0.1, 0.55, up)), smoothstep(0, 0.2, up))
     // Clouds on a flat ceiling, drawn out long, lit from below.
     const at = dir.xz
@@ -84,16 +83,12 @@ export function skyColor(dir: Node<'vec3'>, light: Light, noise: DataTexture): N
     const cloud = texture(noise, at)
         .a.mul(0.65)
         .add(texture(noise, at.mul(2.7).add(0.3)).a.mul(0.35))
-    const cover = smoothstep(0.44, 0.62, cloud).mul(smoothstep(0.015, 0.12, up))
-    const lit = mix(
-        vec3(0.03, 0.03, 0.075),
-        vec3(2.3, 0.62, 0.22),
-        pow(toSun, 5).mul(oneMinus(smoothstep(0.5, 0.75, cloud))),
-    )
+    const cover = smoothstep(0.44, 0.62, cloud.add(mood.air.x)).mul(smoothstep(0.015, 0.12, up))
+    const lit = mix(mood.cloud, mood.cloudSun, pow(toSun, 5).mul(oneMinus(smoothstep(0.5, 0.75, cloud))))
     const sky = mix(open, lit, cover.mul(0.8))
-    const disc = smoothstep(0.9992, 0.9996, toSun).mul(34)
+    const disc = smoothstep(0.9992, 0.9996, toSun).mul(34).mul(mood.foam.z)
     const halo = pow(toSun, 90).mul(2.2).add(pow(toSun, 900).mul(9))
-    return sky.add(vec3(1, 0.62, 0.28).mul(disc.add(halo).mul(oneMinus(cover.mul(0.6)))))
+    return sky.add(mood.sun.mul(disc.add(halo).mul(oneMinus(cover.mul(0.6)))))
 }
 
 export function createSkyMaterial(light: Light, noise: DataTexture): MeshBasicNodeMaterial {
@@ -120,16 +115,21 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
         const c = int(clamp(column, 0, columns - 1))
         const a = textureLoad(tex.columns, ivec2(c, 0)).toVar()
         const k = clamp(line.sub(SEA), 0, ACROSS - 1).toInt()
+        const b = textureLoad(tex.columns, ivec2(c, 1)).toVar()
         const row = a.w.floor()
         const f = a.w.sub(row)
-        const low = textureLoad(tex.slices, ivec2(k, row.toInt()))
-        const high = textureLoad(tex.slices, ivec2(k, row.toInt().add(1)))
-        const p = mix(low, high, f).toVar()
+        // Two curves, and between two turns of each: the same sum as `Curve.set` in src/core/wave.ts.
+        const curve = (shape: Node<'float'>) => {
+            const first = shape.mul(ROWS).add(row).toInt()
+            return mix(textureLoad(tex.slices, ivec2(k, first)), textureLoad(tex.slices, ivec2(k, first.add(1))), f)
+        }
+        const p = mix(curve(b.x), curve(b.y), b.z).toVar()
+        const across = a.z.mul(b.w)
         const before = max(float(SEA).sub(line), 0).div(SEA)
         const after = max(line.sub(SEA + ACROSS - 1), 0).div(SEA)
         const out = pow(before, 3).mul(2600).toVar()
         const back = pow(after, 3).mul(2600)
-        return vec4(a.x, p.y.mul(a.z), a.y.add(p.x.mul(a.z)).sub(out).add(back), p.z.mul(a.z).sub(out).add(back))
+        return vec4(a.x, p.y.mul(a.z), a.y.add(p.x.mul(across)).sub(out).add(back), p.z.mul(a.z).sub(out).add(back))
     })
 
     const column = positionGeometry.x
@@ -138,7 +138,7 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
     const alongX = place(column.add(1), line).xyz.sub(place(column.sub(1), line).xyz)
     const across = place(column, line.add(1)).xyz.sub(place(column, line.sub(1)).xyz)
     const normal = normalize(cross(across, alongX)).toVar()
-    const more = textureLoad(tex.columns, ivec2(column.toInt(), 1))
+    const more = textureLoad(tex.columns, ivec2(column.toInt(), 2))
     const lump = texture(tex.noise, vec2(here.x.div(70), here.w.sub(light.timeS.mul(9)).div(60)))
         .level(float(0))
         .a.sub(0.42)
@@ -153,6 +153,10 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
 
     const vNormal = varying(normal, 'vSeaNormal')
     const vFacts = varying(vec4(more.x, more.y, line.sub(SEA).div(FACE - 1), here.w), 'vSeaFacts')
+    const color = (at: number) => textureLoad(tex.columns, ivec2(column.toInt(), at))
+    const vDeep = varying(color(3), 'vSeaDeep')
+    const vJade = varying(color(4), 'vSeaJade')
+    const vGlow = varying(color(5).xyz, 'vSeaGlow')
     const vMore = varying(vec2(textureLoad(tex.columns, ivec2(column.toInt(), 0)).z, more.z), 'vSeaMore')
 
     material.colorNode = Fn(() => {
@@ -218,9 +222,9 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
         const against = pow(max(dot(look, light.sun), 0), 3)
             .mul(0.75)
             .add(0.36)
-        const deep = mix(vec3(0.004, 0.017, 0.04), vec3(0.004, 0.06, 0.08), smoothstep(0, 0.7, up).mul(onFace))
-        const jade = mix(vec3(0, 0.16, 0.15), vec3(0.16, 0.85, 0.34), smoothstep(0.12, 0.6, through))
-        const glow = mix(jade, vec3(1.25, 0.74, 0.17), smoothstep(0.5, 0.95, through.mul(against.mul(0.45).add(0.6))))
+        const deep = vDeep.xyz.mul(smoothstep(0, 0.7, up).mul(onFace).mul(0.8).add(0.4))
+        const jade = vJade.xyz.mul(smoothstep(0.12, 0.6, through).mul(1.15).add(0.27))
+        const glow = mix(jade, vGlow, smoothstep(0.5, 0.95, through.mul(against.mul(0.45).add(0.6))))
         const body = deep.add(glow.mul(through).mul(against).mul(1.25)).toVar()
 
         // Foam: a web pulled long by the climb, thickening to the lip and to the break.
@@ -229,10 +233,10 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
             .add(texture(tex.noise, vec2(x.div(9.5), flow.div(24))).z.mul(0.5))
         const edge = smoothstep(0.84, 1, up).mul(oneMinus(smoothstep(1, 1.3, up)))
         const much = edge
-            .mul(0.5)
+            .mul(vJade.w.mul(0.5))
             .add(smoothstep(110, -50, ahead).mul(0.26).mul(onFace))
             .add(foamed.mul(0.9))
-            .add(onFace.mul(0.2).mul(huge.a))
+            .add(onFace.mul(vDeep.w.mul(0.33)).mul(huge.a))
             .add(smoothstep(0.12, 0, up.abs()).mul(0.16))
             .add(oneMinus(onFace).mul(0.12))
             .mul(smoothstep(6, 30, heightM).mul(0.8).add(0.2))
@@ -242,20 +246,28 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
                 smoothstep(0.52, 0.8, fine.z.add(web.mul(0.35)))
                     .mul(close)
                     .mul(onFace)
-                    .mul(0.5),
+                    .mul(vDeep.w.min(1))
+                    .mul(0.8),
             )
             .toVar()
         const sunlit = max(dot(n, light.sun), 0)
-        const shade = mix(vec3(0.09, 0.14, 0.22), vec3(0.2, 0.33, 0.33), clamp(up, 0, 1))
+        const shade = light.mood.shade.mul(clamp(up, 0, 1).mul(0.75).add(0.55))
         const white = shade
-            .add(vec3(1.5, 0.78, 0.4).mul(sunlit.mul(0.9).mul(oneMinus(onFace.mul(0.8)))))
+            .add(light.mood.lit.mul(sunlit.mul(0.9).mul(oneMinus(onFace.mul(0.8)))))
             .add(glow.mul(through).mul(against).mul(0.7))
-            .add(vec3(0.9, 0.5, 0.3).mul(foamed.mul(web).mul(0.35)))
+            .add(light.mood.lit.mul(0.6).mul(foamed.mul(web).mul(0.35)))
         const water = mix(body, mirrored, fresnel.mul(oneMinus(foam)))
         const surface = mix(water, white, foam).toVar()
 
         // Air: thick with spray, and gold toward the sun.
-        const haze = oneMinus(exp(far.div(-1500).sub(pow(far.div(2100), 2))))
+        const haze = oneMinus(
+            exp(
+                far
+                    .div(-1500)
+                    .sub(pow(far.div(2100), 2))
+                    .mul(light.mood.air.y),
+            ),
+        )
         const flat = normalize(vec3(look.x, max(look.y, 0.02), look.z))
         const air = skyColor(flat, light, tex.noise)
         return min(mix(surface, min(air, vec3(2.4)), haze), vec3(30))
@@ -309,7 +321,7 @@ export function createSprayMaterial(
     const vAge = varying(age, 'vSprayAge')
     const vSun = varying(pow(max(dot(normalize(at.sub(cameraPosition)), light.sun), 0), 4), 'vSpraySun')
     const vDeep = varying(crash, 'vSprayCrash')
-    material.colorNode = mix(vec3(0.3, 0.38, 0.46), vec3(2.6, 1.35, 0.55), vSun.mul(0.85).add(0.08))
+    material.colorNode = mix(light.mood.shade.mul(1.5), light.mood.lit.mul(1.7), vSun.mul(0.85).add(0.08))
     const round = smoothstep(1, 0.1, length(uv().sub(0.5).mul(2)))
     material.opacityNode = round
         .mul(smoothstep(0, 0.08, vAge))
@@ -332,7 +344,7 @@ export function createDropMaterial(light: Light, strong: number): MeshBasicNodeM
     const alpha = attribute<'float'>('alpha', 'float')
     const toSun = pow(max(dot(normalize(positionWorld.sub(cameraPosition)), light.sun), 0), 3)
     const round = smoothstep(1, 0, length(uv().sub(0.5).mul(2)))
-    material.colorNode = mix(vec3(0.2, 0.32, 0.4), vec3(2.2, 1.2, 0.5), toSun)
+    material.colorNode = mix(light.mood.shade, light.mood.lit.mul(1.45), toSun)
         .mul(round)
         .mul(varying(alpha, 'vDropAlpha'))
         .mul(strong)

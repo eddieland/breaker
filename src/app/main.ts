@@ -12,7 +12,7 @@ import { STEP_S, createRider, dropFirst, dropIn, keepOut, stepRider } from '../c
 import type { Hands, Rider } from '../core/rider.ts'
 import { steadyMind } from '../core/steady.ts'
 import type { Tilt } from '../core/tilt.ts'
-import { DROPS, footAt, smooth } from '../core/wave.ts'
+import { DROPS, wallAt, smooth } from '../core/wave.ts'
 import { Watch, openGfx, sayItFailed } from './begin.ts'
 import type { Gfx } from './gfx.ts'
 import { createGlow } from './glow.tsl.ts'
@@ -25,9 +25,9 @@ import { createSound } from './sound.ts'
 
 export type Mode = 'wait' | 'ride' | 'home' | 'pause' | 'phone'
 
-const KEEP = 'breaker-1'
+const KEEP = 'breaker-2'
 /** Rides by tilting are kept apart: the break runs harder there. */
-const KEEP_TILT = 'breaker-tilt-1'
+const KEEP_TILT = 'breaker-tilt-2'
 const NOTE_S = 0.25
 /** Before the first click you look back at what is coming; then the eyes swing round to the way out. */
 const BACK_YAW = -2.62
@@ -252,7 +252,7 @@ export class Game {
             const ease = 1 - Math.exp(-dtS * 1.3)
             rider.x += Math.max(70, rider.vx) * slow
             rider.y += (11 - rider.y) * ease
-            rider.z += (footAt(rider.x) - 3 - rider.z) * ease
+            rider.z += (wallAt(rider.x) - 40 - rider.z) * ease
             rider.contact *= 1 - ease
             rider.inside *= 1 - ease
             const look = ease * smooth(0.5, 1.5, this.modeS) * smooth(6, 4, this.modeS)
@@ -355,7 +355,7 @@ export class Game {
             this.sound.fall()
             this.hud.fell(reasonOf(rider))
             dropIn(rider, DROPS.findLast((x) => x <= rider.x) ?? 0)
-            this.hands.yaw = 0.08
+            this.hands.yaw = 0.08 + alongAt(rider.x)
             this.pitch = -0.2
         }
     }
@@ -419,7 +419,7 @@ export class Game {
             camera.fov += (wide - camera.fov) * Math.min(1, dtS * 3 + 0.02)
             camera.updateProjectionMatrix()
         }
-        this.gfx.renderer.toneMappingExposure = 1.05 + 0.5 * rider.inside
+        this.gfx.renderer.toneMappingExposure = this.sea.light.mood.air.value.z + 0.5 * rider.inside
     }
 }
 

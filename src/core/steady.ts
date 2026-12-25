@@ -1,6 +1,6 @@
 /** A rider that keeps to the middle of the face: it shows the wave on a phone, and the bots start from it. */
 import type { Hands, Rider } from './rider.ts'
-import { footAt } from './wave.ts'
+import { wallAt } from './wave.ts'
 
 /** Eyes stay on the way out, however the board turns. */
 export const eyesAhead = (rider: Rider): number =>
@@ -10,7 +10,7 @@ export const eyesAhead = (rider: Rider): number =>
 export function steerToward(rider: Rider, hands: Hands, up: number, quick: number): void {
     if (rider.contact < 0.3) {
         // In the air: eyes along the crest, and lean to where the wall will be.
-        const want = (footAt(rider.x + rider.vx) + 45 - rider.z) * 0.6
+        const want = (wallAt(rider.x + rider.vx) - 4 - rider.z) * 0.6
         hands.yaw = eyesAhead(rider) + (want > rider.vz ? 0.03 : -0.03)
         hands.side = want > rider.vz ? 1 : -1
         return

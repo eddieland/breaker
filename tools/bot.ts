@@ -5,7 +5,7 @@
 import { createRider, dropFirst, dropIn, stepRider } from '../src/core/rider.ts'
 import type { Hands, Rider } from '../src/core/rider.ts'
 import { eyesAhead, steerToward } from '../src/core/steady.ts'
-import { DROPS } from '../src/core/wave.ts'
+import { DROPS, GAPS } from '../src/core/wave.ts'
 import { CARVER, CLUMSY, HOLDS, STEADY, rideByMouse, rideByTilt } from './phone.ts'
 
 export type Mind = (rider: Rider, hands: Hands, i: number) => void
@@ -26,7 +26,7 @@ export const MINDS: Readonly<Record<string, Mind>> = {
         steerToward(rider, hands, 0.62, 0.8)
     },
     'climbs before the gaps': (rider, hands) => {
-        const gap = [1205, 2450, 2785].find((x) => x > rider.x - 10) ?? 9e9
+        const gap = GAPS.find(([x]) => x > rider.x - 10)?.[0] ?? 9e9
         const near = gap - rider.x
         steerToward(rider, hands, near < 170 ? (near < 95 ? 1.3 : 0.35) : 0.62, near < 95 ? 1.4 : 1)
     },
@@ -37,7 +37,7 @@ export const MINDS: Readonly<Record<string, Mind>> = {
         hands.side = i % 560 < 40 ? 0 : 1
     },
     pumps: (rider, hands) => {
-        const gap = [1205, 2450, 2785].find((x) => x > rider.x - 10) ?? 9e9
+        const gap = GAPS.find(([x]) => x > rider.x - 10)?.[0] ?? 9e9
         const near = gap - rider.x
         const swing = Math.sin(rider.x / 38) > 0 ? 0.8 : 0.3
         steerToward(rider, hands, near < 170 ? (near < 95 ? 1.3 : 0.35) : swing, 1.3)

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createRider, dropIn, stepRider } from '../src/core/rider.ts'
-import { ACROSS, Curve, DROPS, FACE, FINISH_M, ROWS, createSlice, sliceAt } from '../src/core/wave.ts'
+import type { Rider } from '../src/core/rider.ts'
+import { ACROSS, Curve, DROPS, FACE, FINISH_M, GAPS, ROWS, SHAPES, createSlice, sliceAt } from '../src/core/wave.ts'
 import { MINDS, nearly, ride } from './bot.ts'
 
 const mind = (name: string) => {
@@ -78,12 +79,70 @@ test('a fall puts the rider back in the air over water', () => {
     }
 })
 
+/** Is there no water between the eyes and a point? */
+function sees(eye: Rider, x: number, y: number, z: number): boolean {
+    const curve = new Curve()
+    const slice = createSlice()
+    for (let i = 1; i < 60; i++) {
+        const t = i / 60
+        const at = { y: eye.y + 1.5 + (y - eye.y - 1.5) * t, z: eye.z + (z - eye.z) * t }
+        sliceAt(eye.x + (x - eye.x) * t, eye.breakX, slice)
+        curve.set(slice)
+        const k = curve.nearest(at.z, at.y)
+        const tz = curve.zAt(Math.floor(k) + 1) - curve.zAt(Math.floor(k))
+        const ty = curve.yAt(Math.floor(k) + 1) - curve.yAt(Math.floor(k))
+        // Behind the water: the solid side of the curve.
+        if ((at.y - curve.yAt(k)) * tz - (at.z - curve.zAt(k)) * ty < 0) {
+            return false
+        }
+    }
+    return true
+}
+
+test('from two seconds before every gap one sees the next peak behind it', () => {
+    const past: Rider[] = []
+    ride(mind('keeps to the middle'), (rider) => {
+        past.push({ ...rider })
+    })
+    const curve = new Curve()
+    const slice = createSlice()
+    for (const [from, to] of GAPS) {
+        const edge = past.findIndex(({ x }) => x > from)
+        for (const beforeS of [2, 1.5, 1, 0.5]) {
+            const eye = past[edge - beforeS * 120]
+            assert.ok(eye !== undefined)
+            const seen = [0, 20, 40, 60].some((more) => {
+                sliceAt(to + more, eye.breakX, slice)
+                curve.set(slice)
+                return [0.7, 0.85, 0.97].some((up) =>
+                    sees(eye, to + more, curve.yAt(up * (FACE - 1)), curve.zAt(up * (FACE - 1)) - 1),
+                )
+            })
+            assert.ok(seen, `the gap at ${from} is hidden ${beforeS} s before it`)
+        }
+    }
+})
+
+test('the stretches differ in size, in how steep they stand and in their curve', () => {
+    const at = [100, 760, 1400, 2060, 3300, 3900].map((x) => {
+        const slice = createSlice()
+        sliceAt(x, -1e6, slice)
+        return slice
+    })
+    const heights = at.map(({ heightM }) => heightM)
+    assert.ok(Math.max(...heights) > 3 * Math.min(...heights), heights.join(', '))
+    assert.ok(new Set(at.map(({ shape }) => shape)).size === SHAPES.length)
+})
+
 test('every curve starts at the foot and comes back down to the sea', () => {
     const curve = new Curve()
-    for (let row = 0; row < ROWS; row++) {
-        curve.set({ heightM: 1, turnDeg: 6 + row * 4, footZ: 0, foam: 0 })
-        assert.ok(Math.abs(curve.yAt(0)) < 1e-6)
-        assert.ok(Math.max(...curve.y.subarray(0, FACE)) > 0.99)
-        assert.ok(curve.yAt(ACROSS - 1.001) < 0.03)
+    for (const [shape, name] of SHAPES.entries()) {
+        for (let row = 0; row < ROWS; row++) {
+            const turnDeg = 6 + row * 4
+            curve.set({ ...createSlice(), heightM: 1, turnDeg, shape, shape2: shape })
+            assert.ok(Math.abs(curve.yAt(0)) < 1e-6, `${name} ${turnDeg}`)
+            assert.ok(Math.max(...curve.y.subarray(0, FACE)) > 0.99, `${name} ${turnDeg}`)
+            assert.ok(curve.yAt(ACROSS - 1.001) < 0.03, `${name} ${turnDeg}: ${curve.yAt(ACROSS - 1.001)}`)
+        }
     }
 })

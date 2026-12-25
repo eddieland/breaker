@@ -18,15 +18,35 @@ or makes seasick, whether it is too kind (the bots no longer fall), and whether 
 
 What they say goes ahead of everything below.
 
+### What was said, and what came of it
+
+**"The waves should be less consistent. It's a bunch of different nearly identical walls of water."** It was true, and
+more meters would not have mended it: from the board the angle to the lip depends on the curve and on how high up it one
+rides, never on the height, so with one curve a wall of 48 m and one of 78 m were the same picture. And nothing broke
+that picture, since the crest ran dead straight and light and water never changed. What made stretches differ, in the
+order of how much it did:
+
+1. **Another curve**, and a slope that lies back so far that one sees over it (`SHAPES`, and `wide`).
+2. **What stands ahead against the sky**: hills, teeth, the slab, the mouth of the last room. That is where size is
+   seen.
+3. **Bends** (`BENDS`): a wall that comes around in front of you, and that shows the next gap in time.
+4. **Light and water of its own** for each stretch. It helps to remember a stretch, but alone it is the same wall in
+   another color.
+
+Round water needed three changes to the rider: the board holds on to water that falls away under it (`HOLD`), a slope
+that lies back pushes as well as a wall, and the guard at the lip turns the path along a round top instead of braking
+it. Nobody has felt them yet. To be asked next: whether the hills are fun or slow (they are the slowest stretch),
+whether the sudden slab frightens or annoys, and whether seven lights in 75 seconds are a journey or a jumble.
+
 ## 2. What is thin today
 
-- **There is no second minute.** The course is one minute long, always the same, and a careful rider gets home clean the
+- **There is no second minute.** The course is 75 seconds long, always the same, and a careful rider gets home clean the
   first time.
 - **Riding well makes the wave go away.** The game promises a break at your neck, and the bots show the opposite: the
-  three calm ones are about 300 to 360 m ahead of it half of the time, where the water gives only a sixth of its push,
-  and the one that pumps about 220 m. Only the clumsy one stays near it.
-- **The calm line is the fastest.** The bot that keeps to the middle needs 57 s, the one that climbs before the gaps 60
-  s, and the one that pumps up and down 63 s. Nothing is gained by daring, so there is nothing to get better at.
+  three calm ones are about 275 to 345 m ahead of it half of the time, where the water gives only a quarter of its push,
+  and the one that pumps about 240 m. The clumsy one is about 210 m ahead.
+- **The calm line is the fastest.** The bot that keeps to the middle needs 75 s, the one that climbs before the gaps 76
+  s, and the one that pumps up and down 78 s. Nothing is gained by daring, so there is nothing to get better at.
 - **Your best ride is a mark on a small map**, not somebody on the water beside you.
 
 ## 3. What the minutes need
@@ -42,7 +62,7 @@ What they say goes ahead of everything below.
    that the fastest line is the frightening one. The roar, the light and the shadow of the lip say how deep you are,
    without a number on the screen. It repairs both thin places at once, needs no new content, and is a change to the
    feel itself. Tilting has a first piece of it: there the break runs harder after whoever gets away (`CHASE` in
-   `src/core/lean.ts`), which keeps it at about 140 m. It has worked when a bot that dares beats the bot that keeps to
+   `src/core/lean.ts`), which keeps it at about 150 m. It has worked when a bot that dares beats the bot that keeps to
    the middle by several seconds, falls more often, and the clumsy one still gets home.
 2. **Ride beside yourself.** Your best ride as a rider on the water, drawing a line of spray that you can follow or
    beat. The store holds only places along the crest today, so it has to keep the height too.

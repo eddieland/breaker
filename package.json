@@ -15,6 +15,7 @@
     "check": "npm run types && npm run lint && npm test",
     "verify": "npm run check && npm run build",
     "ride": "node tools/ride.ts",
+    "along": "node tools/along.ts",
     "bot": "node tools/bot.ts"
   },
   "dependencies": {
