@@ -143,6 +143,10 @@ export function createSound() {
             }
             void voices?.ctx.resume()
         },
+        /** Not a sound until the next `wake`. */
+        sleep(): void {
+            void voices?.ctx.suspend()
+        },
         ride(rider: Rider, running: boolean): void {
             if (voices === null) {
                 return

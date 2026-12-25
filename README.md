@@ -1,6 +1,7 @@
 # Breaker
 
-A browser game for a computer: ride the face of a wave taller than a church and stay ahead of the break.
+A browser game: ride the face of a wave taller than a church and stay ahead of the break. It is made for a computer, and
+a phone rides it by tilting.
 
 The wave breaks along its crest, toward you. Hold `D` to press into the wall and turn your eyes to steer: look into the
 wall and you climb, look away and you drop. Height is speed, the water is quickest just ahead of the break, and between
@@ -22,7 +23,17 @@ Open the address it prints on a computer and click. Then:
 - **R** starts over, **Esc** pauses.
 - A fall puts you back in the air a little earlier on the wave within half a second, and the clock keeps running.
 
-A phone gets the same wave riding itself, says what the game needs, and has a button that sends the link on.
+On a phone the same wave rides itself until you tap **Tilt to play**. Then the phone is the board:
+
+- **Lean it right**, into the wall, and you climb. **Lean it left** and you drop. Held level, the board slowly slides
+  down.
+- The way you hold it at the start is the middle, sitting, lying or standing, tall or sideways. **A tap** anywhere sets
+  the middle again.
+- The pause button has three feels (calm, normal, quick) and the way back to the wave that rides itself.
+- The screen is a window: the horizon stays level in the room while the phone leans. Reduced motion turns that off.
+
+An iPhone asks first whether the page may feel motion. If the answer is no, the page says so and the wave goes on riding
+itself. There is no steering by touch.
 
 | In the address | Does                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------- |
@@ -43,8 +54,9 @@ A phone gets the same wave riding itself, says what the game needs, and has a bu
   the browser, and nothing is sent anywhere.
 - **All of it is made in code**, picture and sound: there are no model, texture or audio files.
 
-`src/core` is the riding: wave, rider and a steady rider, without a screen. `src/app` is the page around it, three.js
-with TSL. `tools` holds the bots, their tests and the browser check.
+`src/core` is the riding: wave, rider and a steady rider, without a screen. For a phone, `tilt.ts` turns what the
+sensors say into a lean and `lean.ts` turns the lean into a ride. `src/app` is the page around it, three.js with TSL.
+`tools` holds the bots, their tests and the browser check.
 
 ## Measured
 
@@ -60,7 +72,33 @@ By bots, not by people: `npm run bot -- crowd`, 24 slightly different riders of 
 | pumps up and down                       | 24       | 24             | 0.0          | 62 to 72 s  |
 | clumsy: late eyes, lets go now and then | 24       | 5              | 2.0          | 72 to 197 s |
 
+The same late, trembling hands with a mouse and by tilt, from invented sensor readings: `npm run bot -- tilt`, 24 of
+each. They are not the hands of the table above, which are never late.
+
+|                                    | get home | without a fall | falls a ride | time        |
+| ---------------------------------- | -------- | -------------- | ------------ | ----------- |
+| steady, with a mouse               | 24       | 8              | 1.0          | 66 to 128 s |
+| steady, by tilt                    | 24       | 24             | 0.0          | 58 to 61 s  |
+| carves up and down, with a mouse   | 24       | 0              | 2.5          | 82 to 129 s |
+| carves up and down, by tilt        | 24       | 24             | 0.0          | 63 to 65 s  |
+| clumsy, with a mouse               | 23       | 3              | 2.0          | 69 to 158 s |
+| clumsy, by tilt                    | 24       | 24             | 0.0          | 59 to 64 s  |
+| clumsy, by tilt, lying on the back | 24       | 23             | 0.0          | 59 to 72 s  |
+
+By tilt the break runs up to 20 m/s harder after whoever gets away from it, so it is about 140 m behind instead of 300.
+Two more rules differ: a lean works on any wall, and the flat sea in front of the wave carries (`src/core/lean.ts`). A
+phone held still between 3 and 5 degrees to the right gets home without a fall too; at 6 to 8 degrees it falls on the
+way, and level or from 10 degrees on it never gets there.
+
+A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.4 degrees behind, and a
+tremble of half a degree nine times a second comes through as 0.13.
+
 ## Not checked
+
+**Tilting has not been felt by anybody.** Every reading was invented. Only a real phone can say whether 19 degrees for a
+full lean fits a wrist, whether the horizon that turns the other way feels like a window or makes seasick, whether the
+picture runs smoothly there, whether the screen stays on, and whether an iPhone's question and its screen turning go as
+they should.
 
 The frame rate on a real graphics card, how it sounds, and how the mouse feels in a hand: everything here was drawn in
 software, and bots have no hands.

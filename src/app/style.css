@@ -281,15 +281,174 @@ body {
 .br-phone p {
     margin: 0 0 18px;
 }
-.br-phone button {
+.br-phone button,
+.br-panel button {
     min-height: 50px;
-    padding: 0 22px;
-    border: 0;
+    margin: 0 10px 10px 0;
+    padding: 0 20px;
+    border: 1px solid #fff3df90;
     border-radius: 25px;
+    background: #070b1c80;
+    color: #fff3df;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    touch-action: manipulation;
+}
+.br-phone button.is-first,
+.br-panel button.is-first {
+    border-color: #ffa238;
     background: #ffa238;
     color: #070b1c;
-    font: 600 18px/1 inherit;
-    font-family: inherit;
+}
+.br-phone button.is-first {
+    min-height: 62px;
+    padding: 0 34px;
+    border-radius: 31px;
+    font-size: 23px;
+}
+@media (max-height: 480px) {
+    .br-phone {
+        bottom: calc(env(safe-area-inset-bottom) + 14px);
+        max-width: 640px;
+        font-size: 17px;
+    }
+    .br-phone p {
+        margin-bottom: 12px;
+    }
+}
+
+/* While the phone is tilted. */
+[data-hands='tilt'] {
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+}
+.br-lean,
+.br-hold,
+.br-panel,
+[data-hands='tilt'] :is(.br-keys, .br-phone) {
+    display: none;
+}
+[data-hands='tilt'] .br-time,
+[data-hands='tilt'] .br-mapbox {
+    left: max(24px, calc(env(safe-area-inset-left) + 8px));
+}
+[data-hands='tilt'] .br-speed,
+[data-hands='tilt'] .br-mapbox {
+    right: max(24px, calc(env(safe-area-inset-right) + 8px));
+}
+[data-hands='tilt'][data-mode='ride'] .br-lean {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 128px;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    font-size: 22px;
+    pointer-events: none;
+    text-shadow:
+        0 0 3px #040817cc,
+        0 1px 14px #040817cc;
+}
+.br-lean div {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.br-lean div span {
+    width: 64px;
+}
+.br-lean div span:first-child {
+    text-align: right;
+}
+.br-lean i {
+    width: 62px;
+    height: 34px;
+    border: 2px solid #ffa238;
+    border-radius: 7px;
+    background: #070b1c60;
+}
+.br-lean small {
+    font-size: 17px;
+}
+@media (orientation: portrait) {
+    .br-lean i {
+        width: 34px;
+        height: 62px;
+    }
+    /* Side by side, the time, the seconds behind and the speed do not fit. */
+    [data-hands='tilt'] .br-time {
+        flex-direction: column-reverse;
+        gap: 0;
+    }
+    [data-hands='tilt'][data-mode='ride'] .br-lean {
+        bottom: 160px;
+    }
+    [data-hands='tilt'] .br-end {
+        text-align: center;
+    }
+}
+@media (max-width: 359px) {
+    [data-hands='tilt'] :is(.br-time, .br-speed) b {
+        font-size: 36px;
+    }
+}
+.br-lean.is-gone div,
+.br-lean.is-gone small {
+    opacity: 0;
+    transition: opacity 0.8s;
+}
+.br-lean small.is-set {
+    animation: br-set 0.9s ease-out;
+}
+@keyframes br-set {
+    from {
+        opacity: 1;
+        color: #ffa238;
+    }
+}
+[data-hands='tilt'][data-mode='ride'] .br-hold {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 10px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    display: block;
+    width: 52px;
+    height: 52px;
+    border: 0;
+    background: none;
+    opacity: 0.8;
+}
+.br-hold::before {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 20px;
+    margin: auto;
+    border: solid #fff3df;
+    border-width: 0 5px;
+}
+[data-hands='tilt'][data-mode='pause'] .br-panel {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: #070b1c99;
+    font-size: 17px;
+}
+.br-panel b {
+    font-size: 30px;
+    font-weight: 300;
+}
+.br-panel button {
+    margin: 0 5px;
+}
+.br-panel button[aria-pressed='true'] {
+    border-color: #ffa238;
+    color: #ffa238;
 }
 .no-picture {
     display: grid;

@@ -13,6 +13,9 @@ from still pictures. So before anything is added, people ride it on real compute
 - whether every fall was their own fault, and whether they knew why
 - how the sound is, and whether the picture runs smoothly
 
+And on a real phone, by tilt: whether 19 degrees for a full lean fits a wrist, whether the horizon feels like a window
+or makes seasick, whether it is too kind (the bots no longer fall), and whether the picture runs smoothly.
+
 What they say goes ahead of everything below.
 
 ## 2. What is thin today
@@ -38,8 +41,9 @@ What they say goes ahead of everything below.
 1. **Stay deep. This is the pick.** The closer to the break, the more the water gives, and clearly more than now, so
    that the fastest line is the frightening one. The roar, the light and the shadow of the lip say how deep you are,
    without a number on the screen. It repairs both thin places at once, needs no new content, and is a change to the
-   feel itself. It has worked when a bot that dares beats the bot that keeps to the middle by several seconds, falls
-   more often, and the clumsy one still gets home.
+   feel itself. Tilting has a first piece of it: there the break runs harder after whoever gets away (`CHASE` in
+   `src/core/lean.ts`), which keeps it at about 140 m. It has worked when a bot that dares beats the bot that keeps to
+   the middle by several seconds, falls more often, and the clumsy one still gets home.
 2. **Ride beside yourself.** Your best ride as a rider on the water, drawing a line of spray that you can follow or
    beat. The store holds only places along the crest today, so it has to keep the height too.
 3. **A wave a day.** The course is already a short list of places. A seed could write a new one each day, the same for
@@ -48,7 +52,11 @@ What they say goes ahead of everything below.
 
 ## Open
 
-- **WebGPU on iPhones** stays off until it has been seen drawing on a real one. It only matters for the page that a
-  phone gets.
-- **A computer with a touch screen and no mouse** gets the phone's page, and so does a tablet.
+- **With a mouse one can fall through the sea.** Below the roof of the long rooms, far out past the foot of the wave,
+  the rider finds no water, sinks for ever and may even get home down there. Hands that steer at random do it often, the
+  bots never. By tilt it is mended (`floatOn` in `src/core/lean.ts`); the same belongs in `stepRider`.
+- **WebGPU on iPhones** stays off until it has been seen drawing on a real one. It matters for the page that a phone
+  gets and for riding by tilt.
+- **A computer with a touch screen and no mouse** gets the phone's page, and so does a tablet. A computer without a
+  sensor says so after a tap on the tilt button.
 - **`noindex`** stays until the owner says otherwise.
