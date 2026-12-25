@@ -378,6 +378,22 @@ body {
         width: 34px;
         height: 62px;
     }
+    /* Side by side, the time, the seconds behind and the speed do not fit. */
+    [data-hands='tilt'] .br-time {
+        flex-direction: column-reverse;
+        gap: 0;
+    }
+    [data-hands='tilt'][data-mode='ride'] .br-lean {
+        bottom: 160px;
+    }
+    [data-hands='tilt'] .br-end {
+        text-align: center;
+    }
+}
+@media (max-width: 359px) {
+    [data-hands='tilt'] :is(.br-time, .br-speed) b {
+        font-size: 36px;
+    }
 }
 .br-lean.is-gone div,
 .br-lean.is-gone small {

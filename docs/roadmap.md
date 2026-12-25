@@ -52,6 +52,9 @@ What they say goes ahead of everything below.
 
 ## Open
 
+- **With a mouse one can fall through the sea.** Below the roof of the long rooms, far out past the foot of the wave,
+  the rider finds no water, sinks for ever and may even get home down there. Hands that steer at random do it often, the
+  bots never. By tilt it is mended (`floatOn` in `src/core/lean.ts`); the same belongs in `stepRider`.
 - **WebGPU on iPhones** stays off until it has been seen drawing on a real one. It matters for the page that a phone
   gets and for riding by tilt.
 - **A computer with a touch screen and no mouse** gets the phone's page, and so does a tablet. A computer without a

@@ -90,8 +90,8 @@ That, and a lean that works on any wall, are the two rules that differ (`src/cor
 3 and 5 degrees to the right gets home without a fall too; at 6 to 8 degrees it falls on the way, and level or from 10
 degrees on it never gets there.
 
-A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.3 degrees behind, and a
-tremble of half a degree nine times a second comes through as 0.12.
+A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.4 degrees behind, and a
+tremble of half a degree nine times a second comes through as 0.13.
 
 ## Not checked
 

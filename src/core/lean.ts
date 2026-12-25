@@ -86,6 +86,17 @@ function carve(rider: Rider, lean: number): void {
     rider.vz += az * onNow + uz * upNow
 }
 
+/**
+ * The sea in front of the wave is flat, and carries. Out there, below a roof, the nearest point of the curve is the lip
+ * high above, so `stepRider` does not know of any water: whoever drops too far would fall through the sea. Now the board
+ * skates on it, loses its speed, and the ride is lost as "too slow, too low" unless the lean leads back in time.
+ */
+function floatOn(rider: Rider): void {
+    if (rider.y < 0) {
+        Object.assign(rider, { y: 0, vy: Math.max(0, rider.vy), nx: 0, ny: 1, nz: 0, contact: 1, up: 0, airS: 0 })
+    }
+}
+
 /** One step of a ride by leaning: -1 away from the wall, 1 into it. */
 export function stepLeaning(rider: Rider, lean: number): void {
     if (rider.contact > 0.6) {
@@ -97,6 +108,7 @@ export function stepLeaning(rider: Rider, lean: number): void {
         rider.vz = vz * Math.cos(turn) + vx * Math.sin(turn)
     }
     stepRider(rider, free)
+    floatOn(rider)
     const far = rider.x - rider.breakX
     rider.breakX += CHASE * smooth(NEAR, NEAR + 120, far) * STEP_S
 }

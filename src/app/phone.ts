@@ -86,6 +86,10 @@ export function openPhone(surface: HTMLElement, game: Game): void {
         surface.dataset['hands'] = 'tilt'
         tilt.setMiddle(START_S)
         game.takeTilt(tilt)
+        if (document.hidden) {
+            // Somebody looked elsewhere while the phone was asking.
+            game.pause()
+        }
     }
     const play = button('is-first', 'Tilt to play', () => void start())
     const box = el('div', 'br-phone')

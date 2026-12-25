@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { stepLeaning } from '../src/core/lean.ts'
+import { createRider, dropFirst } from '../src/core/rider.ts'
 import { DEAD_DEG, FEELS, Tilt } from '../src/core/tilt.ts'
-import { CLUMSY, HOLDS, STEADY, readingOf, rideByTilt } from './phone.ts'
+import { CLUMSY, HOLDS, STEADY, readingOf, rideByTilt, sees } from './phone.ts'
 import type { Hold, Move } from './phone.ts'
 
 const DEG = Math.PI / 180
@@ -154,4 +156,23 @@ test('late and shaky hands get home by tilt too, with each of the three feels', 
 test('a phone that lies still does not ride, and neither does one that is leaned all the way', () => {
     assert.ok(!rideByTilt(0, SITTING).home)
     assert.ok(!rideByTilt(25, SITTING).home)
+})
+
+test('whoever leans away for too long lands on the sea and not under it, anywhere on the course', () => {
+    let fallen = 0
+    for (let from = 50; from < 3800; from += 50) {
+        const rider = createRider()
+        dropFirst(rider)
+        let away = 0
+        for (let i = 0; i < 120 * 90 && rider.state === 'riding'; i++) {
+            const isAway = rider.x > from && away < 120 * 4
+            away += isAway ? 1 : 0
+            stepLeaning(rider, isAway ? -1 : sees(rider, STEADY))
+            const speed = Math.hypot(rider.vx, rider.vy, rider.vz)
+            assert.ok(rider.y >= 0 && speed < 100, `leaned away at ${from}: ${rider.y} m high, ${speed} m/s`)
+        }
+        assert.notEqual(rider.state, 'riding', `leaned away at ${from}: neither home nor fallen`)
+        fallen += rider.state === 'home' ? 0 : 1
+    }
+    assert.ok(fallen > 40, `${fallen} of 75 fell`)
 })
