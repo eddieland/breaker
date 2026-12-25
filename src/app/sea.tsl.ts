@@ -6,6 +6,7 @@ import { AdditiveBlending, DoubleSide, Vector3 } from 'three'
 import type { DataTexture } from 'three'
 import {
     Fn,
+    If,
     attribute,
     cameraPosition,
     cameraViewMatrix,
@@ -123,7 +124,11 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
             const first = shape.mul(ROWS).add(row).toInt()
             return mix(textureLoad(tex.slices, ivec2(k, first)), textureLoad(tex.slices, ivec2(k, first.add(1))), f)
         }
-        const p = mix(curve(b.x), curve(b.y), b.z).toVar()
+        const p = curve(b.x).toVar()
+        // Most of the course has one curve only.
+        If(b.z.greaterThan(0), () => {
+            p.assign(mix(p, curve(b.y), b.z))
+        })
         const across = a.z.mul(b.w)
         const before = max(float(SEA).sub(line), 0).div(SEA)
         const after = max(line.sub(SEA + ACROSS - 1), 0).div(SEA)
@@ -259,7 +264,7 @@ export function createSeaMaterial(tex: SeaTextures, columns: number, light: Ligh
         const water = mix(body, mirrored, fresnel.mul(oneMinus(foam)))
         const surface = mix(water, white, foam).toVar()
 
-        // Air: thick with spray, and gold toward the sun.
+        // Air: thick with spray, in the colors of the sky behind it.
         const haze = oneMinus(
             exp(
                 far

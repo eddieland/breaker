@@ -50,8 +50,8 @@ itself. There is no steering by touch.
   curve, where it stands) make the whole sea. The rider and the picture read the same table of curves
   (`src/core/wave.ts`), so the water you see is the water you ride.
 - **One course** of 4,200 m in seven stretches: a mountain 100 m high at sunset, low round hills at noon, a square blue
-  room, a wall of two storeys with a shelf in a storm, three red teeth to leap between, a bay under the moon that bends
-  around you, and a long golden room out. Each has its own curve, size, sky, water and foam (`src/app/moods.ts`).
+  room, a wall of two storeys with a shelf in a storm, three red teeth to leap between, a low bay under the moon that
+  bends around you, and a long golden room out. Each has its own curve, size, sky, water and foam (`src/app/moods.ts`).
 - **Your best ride** goes along as a mark on the small map, and the clock says how far behind it you are. It stays in
   the browser, and nothing is sent anywhere.
 - **All of it is made in code**, picture and sound: there are no model, texture or audio files.
@@ -68,28 +68,28 @@ By bots, not by people: `npm run bot -- crowd`, 24 slightly different riders of 
 | --------------------------------------- | -------- | -------------- | ------------ | ----------- |
 | does nothing                            | 0        |                |              |             |
 | holds the key, never looks              | 0        |                |              |             |
-| holds the key, looks where it goes      | 24       | 23             | 0.0          | 76 to 96 s  |
-| keeps to the middle                     | 24       | 24             | 0.0          | 72 to 78 s  |
-| climbs before the gaps                  | 24       | 24             | 0.0          | 76 to 79 s  |
-| pumps up and down                       | 24       | 22             | 0.1          | 75 to 82 s  |
-| clumsy: late eyes, lets go now and then | 24       | 1              | 2.6          | 79 to 183 s |
+| holds the key, looks where it goes      | 24       | 24             | 0.0          | 73 to 83 s  |
+| keeps to the middle                     | 24       | 24             | 0.0          | 72 to 79 s  |
+| climbs before the gaps                  | 24       | 24             | 0.0          | 77 to 80 s  |
+| pumps up and down                       | 24       | 23             | 0.0          | 76 to 83 s  |
+| clumsy: late eyes, lets go now and then | 24       | 5              | 2.3          | 75 to 169 s |
 
 The same late, trembling hands with a mouse and by tilt, from invented sensor readings: `npm run bot -- tilt`, 24 of
 each. They are not the hands of the table above, which are never late.
 
 |                                    | get home | without a fall | falls a ride | time        |
 | ---------------------------------- | -------- | -------------- | ------------ | ----------- |
-| steady, with a mouse               | 24       | 20             | 0.2          | 78 to 87 s  |
-| steady, by tilt                    | 24       | 24             | 0.0          | 63 to 64 s  |
-| carves up and down, with a mouse   | 24       | 1              | 2.3          | 70 to 139 s |
+| steady, with a mouse               | 24       | 20             | 0.2          | 78 to 103 s |
+| steady, by tilt                    | 24       | 24             | 0.0          | 64 to 65 s  |
+| carves up and down, with a mouse   | 24       | 7              | 1.4          | 69 to 125 s |
 | carves up and down, by tilt        | 24       | 24             | 0.0          | 64 to 67 s  |
-| clumsy, with a mouse               | 24       | 8              | 1.1          | 75 to 142 s |
-| clumsy, by tilt                    | 24       | 21             | 0.1          | 62 to 78 s  |
-| clumsy, by tilt, lying on the back | 24       | 19             | 0.3          | 63 to 88 s  |
+| clumsy, with a mouse               | 24       | 11             | 1.0          | 75 to 128 s |
+| clumsy, by tilt                    | 24       | 21             | 0.1          | 62 to 71 s  |
+| clumsy, by tilt, lying on the back | 24       | 19             | 0.3          | 62 to 93 s  |
 
 By tilt the break runs up to 20 m/s harder after whoever gets away from it, so it is about 150 m behind instead of 300.
 Two more rules differ: a lean works on any wall, and the flat sea in front of the wave carries (`src/core/lean.ts`). A
-phone held still between 4 and 8 degrees to the right gets home as well, with a fall or more on the way; below that and
+phone held still between 3 and 8 degrees to the right gets home as well, with a fall or more on the way; below that and
 from 10 degrees on it never gets there.
 
 A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.4 degrees behind, and a

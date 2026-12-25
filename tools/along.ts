@@ -2,7 +2,7 @@
  * Pictures of the whole course from the rider's eyes. A bot rides it here, and the built page is put where the bot was,
  * so the same distances give the same views before and after a change to the wave.
  *
- *   npm run build && npm run along -- <folder>              a picture every 150 m
+ *   npm run build && npm run along -- <folder>              a picture every 130 m
  *   npm run along -- <folder> --step 50 --from 900 --to 1400
  *   npm run along -- <folder> --back                        looks back at the break instead
  *
@@ -22,7 +22,7 @@ import { MINDS, ride } from './bot.ts'
 const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-        step: { type: 'string', default: '150' },
+        step: { type: 'string', default: '130' },
         from: { type: 'string', default: '100' },
         to: { type: 'string', default: String(FINISH_M - 20) },
         back: { type: 'boolean', default: false },

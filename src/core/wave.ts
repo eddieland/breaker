@@ -80,13 +80,15 @@ function layFace(shape: Shape, row: number, turn: number): readonly [number, num
     return [(zs.at(-1) ?? 0) / top, (ys.at(-1) ?? 0) / top]
 }
 
-function layBack(row: number, turn: number, edge: number, tip: readonly [number, number]): void {
+function layBack(shape: Shape, row: number, turn: number, tip: readonly [number, number]): void {
+    // A hill has no thin edge to go round. A slab bends at once, and its outside has to stay clear of that corner.
+    const edge = shape === 'hill' && turn < 96 ? 0.5 : shape === 'slab' ? 0.08 : 0.05
     // The outside of the roof runs beside the inside of it, so it bends about as quickly.
     const whole = SLICES[(row * ACROSS + FACE - 1) * 4 + 2] ?? 1
     let [z, y] = tip
     // Round the thin edge of the lip, over the top, and down a long back.
     const over = Math.max(-24, turn - 180)
-    const bendsOver = Math.max(0.35, ((over + 24) / Math.max(6, turn)) * whole * 1.25)
+    const bendsOver = Math.max(0.35, ((over + 24) / Math.max(6, turn)) * whole * (shape === 'slab' ? 1.7 : 1.25))
     const ds = 0.006
     const path: number[] = [z, y]
     let gone = 0
@@ -134,8 +136,7 @@ for (const [i, shape] of SHAPES.entries()) {
     for (let row = 0; row < ROWS; row++) {
         const turn = TURN_MIN + row * TURN_STEP
         const tip = layFace(shape, i * ROWS + row, turn)
-        // A hill has no thin edge to go round.
-        layBack(i * ROWS + row, angleOf(shape, turn, 1), shape === 'hill' && turn < 96 ? 0.5 : 0.05, tip)
+        layBack(shape, i * ROWS + row, angleOf(shape, turn, 1), tip)
         hang(i * ROWS + row)
     }
 }
@@ -189,24 +190,25 @@ const PLACES: readonly Place[] = [
     [1790, 5, 16, 1, 0, 'bowl'],
     // Two storeys, and the shelf between them.
     [1910, 74, 80, 1.15, 0.2, 'ledge'],
-    [2060, 84, 84, 1.1, 0.7, 'ledge'],
-    [2200, 70, 76, 1.25, 0.7, 'ledge'],
-    [2320, 66, 80, 1.1, 0.4, 'ledge'],
-    // Three teeth.
-    [2430, 88, 90, 0.9, 0, 'bowl'],
+    [2050, 84, 84, 1.1, 0.7, 'ledge'],
+    [2180, 70, 76, 1.25, 0.6, 'ledge'],
+    // Three teeth: out of a saddle, alone between two leaps, and down into the bay.
+    [2305, 34, 62, 1.15, 0, 'ledge'],
+    [2420, 88, 90, 0.9, 0, 'bowl'],
+    [2435, 88, 90, 0.9, 0, 'bowl'],
     [2480, 5, 16, 1, 0, 'bowl'],
     [2560, 5, 16, 1, 0, 'bowl'],
     [2680, 88, 90, 0.85, 0, 'bowl'],
     [2740, 80, 88, 0.85, 0, 'bowl'],
     [2790, 5, 16, 1, 0, 'bowl'],
     [2870, 5, 16, 1, 0, 'bowl'],
-    // The bay.
-    [2990, 60, 74, 1.15, 0.2, 'bowl'],
-    [3150, 66, 84, 1.05, 0.5, 'bowl'],
-    [3350, 68, 90, 1, 0.7, 'bowl'],
-    [3500, 62, 116, 1, 0.4, 'bowl'],
+    [2985, 78, 84, 0.95, 0, 'bowl'],
+    // The bay lies back, low and long, until it closes over you.
+    [3110, 42, 58, 1.3, 0.2, 'bowl'],
+    [3340, 44, 60, 1.35, 0.3, 'bowl'],
+    [3500, 62, 86, 1.1, 0, 'bowl'],
     // The long room out.
-    [3640, 64, 286, 1, 0, 'bowl'],
+    [3620, 64, 286, 1, 0, 'bowl'],
     [4150, 74, 286, 1.1, 0, 'bowl'],
     [4250, 78, 130, 1, 0, 'bowl'],
     [4310, 50, 70, 1, 0, 'bowl'],
@@ -229,9 +231,9 @@ const BENDS: readonly (readonly [atM: number, heading: number])[] = [
     [2280, 0.1],
     [2580, -0.2],
     [2820, -0.38],
-    [2960, -0.2],
-    [3480, -0.52],
-    [3650, -0.52],
+    [2960, -0.22],
+    [3340, -0.5],
+    [3650, -0.5],
     [4250, -0.2],
     [4400, -0.2],
 ]
@@ -246,7 +248,7 @@ export const FINISH_M = 4200
 /** This far behind the throwing lip the room has fallen in. */
 export const CLOSED_M = 92
 /** Where a rider falls in again, and how far behind the break then is. */
-export const DROPS = [0, 540, 930, 1900, 2290, 2660, 2975, 3380] as const
+export const DROPS = [0, 540, 930, 1590, 1900, 2290, 2640, 2975, 3290] as const
 
 /** What the wave is at one place, now. */
 export interface Slice {
@@ -296,13 +298,27 @@ for (const [i, [at, heading]] of BENDS.entries()) {
     BEND_Z.push((BEND_Z[i - 1] ?? 0) + ((was + heading) / 2) * (at - before))
 }
 
-/** The crest is not a ruler: the wall bends toward you and away, and sways a little as it goes. */
-export function wallAt(x: number): number {
-    const sway = Math.sin(x / 210) * 8 + Math.sin(x / 93 + 1.3) * 4
+/** The bend that ends at or after a place, by number. */
+function bendAt(x: number): number {
     let i = 1
     while (i < BENDS.length - 1 && (BENDS[i]?.[0] ?? 0) < x) {
         i += 1
     }
+    return i
+}
+
+/** Which way the wall runs at a place, without its sway: how far it goes over for each meter along. */
+export function headingAt(x: number): number {
+    const i = bendAt(x)
+    const [from, was] = BENDS[i - 1] ?? [0, 0]
+    const [to, heading] = BENDS[i] ?? [1, 0]
+    return was + (heading - was) * smooth(from, to, x)
+}
+
+/** The crest is not a ruler: the wall bends toward you and away, and sways a little as it goes. */
+export function wallAt(x: number): number {
+    const sway = Math.sin(x / 210) * 8 + Math.sin(x / 93 + 1.3) * 4
+    const i = bendAt(x)
     const [from, was] = BENDS[i - 1] ?? [0, 0]
     const [to, heading] = BENDS[i] ?? [1, 0]
     const long = to - from
@@ -317,15 +333,17 @@ export function sliceAt(x: number, breakX: number, out: Slice): void {
     placeAt(x, out)
     out.wallZ = wallAt(x)
     const ahead = x - breakX
+    // A low hill stays round until the break is there. Only where the wave is all but gone does nothing throw.
     const wild = smooth(20, 40, out.heightM)
+    const throws = smooth(10, 24, out.heightM)
     // It rises as the break comes near, goes past vertical, throws, and falls in.
     out.heightM *= 0.86 + 0.14 * smooth(500, 60, ahead)
     const near = smooth(230, 20, ahead) * wild
     out.turnDeg += (Math.max(out.turnDeg, 104) - out.turnDeg) * near
     out.wide += (Math.min(out.wide, 1) - out.wide) * near
-    out.turnDeg += (Math.max(out.turnDeg, 280) - out.turnDeg) * smooth(10, -60, ahead) * wild
+    out.turnDeg += (Math.max(out.turnDeg, 280) - out.turnDeg) * smooth(10, -60, ahead) * throws
     const fallen = smooth(-70, -125, ahead)
-    out.turnDeg += (96 - out.turnDeg) * fallen * wild
+    out.turnDeg += (96 - out.turnDeg) * fallen * throws
     out.heightM *= 1 - 0.42 * fallen
     out.foam = smooth(-55, -110, ahead)
 }

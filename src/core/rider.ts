@@ -6,7 +6,19 @@
  * away and you fall. That is the whole of the steering. Height is speed, and the water is quickest just ahead of the
  * break.
  */
-import { ACROSS, CLOSED_M, Curve, FACE, FINISH_M, GAPS, createSlice, sliceAt, smooth, wallAt } from './wave.ts'
+import {
+    ACROSS,
+    CLOSED_M,
+    Curve,
+    FACE,
+    FINISH_M,
+    GAPS,
+    createSlice,
+    headingAt,
+    sliceAt,
+    smooth,
+    wallAt,
+} from './wave.ts'
 
 export const STEP_S = 1 / 120
 export const GRAVITY = 15
@@ -127,9 +139,12 @@ export function dropFirst(rider: Rider): void {
     rider.graceS = 2.2
 }
 
-/** How fast the break runs along the crest at a place, in m/s. */
+/**
+ * How far the break comes along the course in a second, in m/s. It runs along the wall, as the rider does: where the wall
+ * goes across, both get less far, and neither gains on the other.
+ */
 export function paceAt(x: number): number {
-    return 48 + 5 * smooth(300, 1500, x) + 5 * smooth(2300, 3300, x)
+    return (48 + 5 * smooth(300, 1500, x) + 5 * smooth(2300, 3300, x)) / Math.hypot(1, headingAt(x))
 }
 
 function touch(rider: Rider, step: number): void {
@@ -236,7 +251,8 @@ function guardLip(rider: Rider, hands: Hands, step: number): number {
         if (rider.vx > 0 && left > rider.vx ** 2) {
             rider.vx = Math.sqrt(left)
         }
-        const over = rider.z + rider.vz * 0.35 - (lipZ - 1.5)
+        // Where the wall runs toward the rider, the lip comes along with it.
+        const over = rider.z + (rider.vz - rider.vx * headingAt(rider.x)) * 0.35 - (lipZ - 1.5)
         if (over > 0) {
             const flat = Math.hypot(rider.vx, rider.vz)
             rider.vz -= Math.min(60, over * 14) * held * step

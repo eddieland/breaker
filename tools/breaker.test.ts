@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createRider, dropIn, stepRider } from '../src/core/rider.ts'
+import { createRider, dropIn, paceAt, stepRider } from '../src/core/rider.ts'
 import type { Rider } from '../src/core/rider.ts'
-import { ACROSS, Curve, DROPS, FACE, FINISH_M, GAPS, ROWS, SHAPES, createSlice, sliceAt } from '../src/core/wave.ts'
+import {
+    ACROSS,
+    Curve,
+    DROPS,
+    FACE,
+    FINISH_M,
+    GAPS,
+    ROWS,
+    SHAPES,
+    createSlice,
+    headingAt,
+    sliceAt,
+} from '../src/core/wave.ts'
 import { MINDS, nearly, ride } from './bot.ts'
 
 const mind = (name: string) => {
@@ -64,6 +76,46 @@ test('the rider never sinks into the wall and never flies off to nowhere', () =>
             assert.ok(gap < 1.2 || rider.y < 1.2, `${gap} m off the water at ${rider.x}`)
         }
     })
+})
+
+/** Does the outside of the wave come through its inside? */
+function crosses(curve: Curve): boolean {
+    const side = (a: number, b: number, c: number): number =>
+        ((curve.z[b] ?? 0) - (curve.z[a] ?? 0)) * ((curve.y[c] ?? 0) - (curve.y[a] ?? 0)) -
+        ((curve.y[b] ?? 0) - (curve.y[a] ?? 0)) * ((curve.z[c] ?? 0) - (curve.z[a] ?? 0))
+    for (let i = FACE; i < ACROSS - 1; i++) {
+        for (let k = 0; k < FACE - 1; k++) {
+            if (side(i, i + 1, k) * side(i, i + 1, k + 1) < 0 && side(k, k + 1, i) * side(k, k + 1, i + 1) < 0) {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+test('nowhere on the course does the roof pass through itself, whole or falling', () => {
+    const slice = createSlice()
+    const curve = new Curve()
+    for (const ahead of [400, 60, 0, -20, -40, -60, -100]) {
+        for (let x = 0; x <= FINISH_M; x += 10) {
+            sliceAt(x, x - ahead, slice)
+            curve.set(slice)
+            assert.ok(!crosses(curve), `at ${x}, ${ahead} m ahead of the break`)
+        }
+    }
+})
+
+test('the break gains nothing where the wall runs across', () => {
+    for (let x = 0; x < FINISH_M; x += 50) {
+        const along = paceAt(x) * Math.hypot(1, headingAt(x))
+        assert.ok(along > 47 && along < 59, `${along} m/s along the wall at ${x}`)
+    }
+})
+
+test('whoever holds the key and looks along the wall stays on this side of it', () => {
+    for (let person = 0; person < 12; person++) {
+        assert.deepEqual(ride(nearly(mind('holds the key, looks where it goes'), person)).falls, [])
+    }
 })
 
 test('a fall puts the rider back in the air over water', () => {

@@ -157,7 +157,7 @@ const MOON: Mood = {
     deep: [0.003, 0.007, 0.014],
     jade: [0.02, 0.06, 0.09],
     glow: [0.45, 0.62, 0.72],
-    foam: [0.75, 1.5, 1],
+    foam: [0.2, 0.7, 1],
     air: [0, 0.9, 1.3],
 }
 
@@ -187,8 +187,8 @@ const STRETCHES: readonly (readonly [fromM: number, overM: number, mood: Mood])[
     [400, 160, NOON],
     [1060, 130, GLASS],
     [1650, 170, STORM],
-    [2360, 170, EMBER],
-    [2880, 170, MOON],
+    [2190, 150, EMBER],
+    [2985, 130, MOON],
     [3520, 260, MORNING],
 ]
 

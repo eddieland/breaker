@@ -33,19 +33,25 @@ order of how much it did:
 4. **Light and water of its own** for each stretch. It helps to remember a stretch, but alone it is the same wall in
    another color.
 
-Round water needed three changes to the rider: the board holds on to water that falls away under it (`HOLD`), a slope
-that lies back pushes as well as a wall, and the guard at the lip turns the path along a round top instead of braking
-it. Nobody has felt them yet. To be asked next: whether the hills are fun or slow (they are the slowest stretch),
-whether the sudden slab frightens or annoys, and whether seven lights in 75 seconds are a journey or a jumble.
+Then a fresh pair of eyes rode it from gray pictures without the numbers, and still took the storm for the bay: both
+were a tall wall at the right with a white cap, and only the light told them apart. So the bay became low and lies back.
+What still looks alike in outline are the insides of the two rooms, the square one and the round one, and the three red
+teeth, which are meant to be a motif.
+
+Round water and bends needed changes to the rider: the board holds on to water that falls away under it (`HOLD`), a
+slope that lies back pushes as well as a wall, the guard at the lip turns the path along a round top instead of braking
+it and knows which way the wall runs, and the break is measured along the wall and not along the course. Nobody has felt
+them yet. To be asked next: whether the hills are fun or slow (they are the slowest stretch), whether the sudden slab
+frightens or annoys, and whether seven lights in 75 seconds are a journey or a jumble.
 
 ## 2. What is thin today
 
 - **There is no second minute.** The course is 75 seconds long, always the same, and a careful rider gets home clean the
   first time.
 - **Riding well makes the wave go away.** The game promises a break at your neck, and the bots show the opposite: the
-  three calm ones are about 275 to 345 m ahead of it half of the time, where the water gives only a quarter of its push,
-  and the one that pumps about 240 m. The clumsy one is about 210 m ahead.
-- **The calm line is the fastest.** The bot that keeps to the middle needs 75 s, the one that climbs before the gaps 76
+  three calm ones are about 255 to 345 m ahead of it half of the time, where the water gives only a quarter of its push,
+  and the one that pumps about 250 m. The clumsy one is about 210 m ahead.
+- **The calm line is the fastest.** The bot that keeps to the middle needs 77 s, the one that climbs before the gaps 79
   s, and the one that pumps up and down 78 s. Nothing is gained by daring, so there is nothing to get better at.
 - **Your best ride is a mark on a small map**, not somebody on the water beside you.
 

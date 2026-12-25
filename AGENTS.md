@@ -21,7 +21,7 @@ npm run verify                  # check, then the build: run it before every pus
 npm run fmt                     # formats in place; do not arrange anything by hand
 npm run build && npm run ride   # opens the built page and rides for a moment, a minute; --shots <folder> keeps pictures
 npm run ride -- --at <address>  # the same on a page that is already up, at its real address
-npm run along -- <folder>       # a picture every 150 m of the course from a bot's eyes; --step, --from, --to, --back
+npm run along -- <folder>       # a picture every 130 m of the course from a bot's eyes; --step, --from, --to, --back
 npm run bot                     # one ride of each bot; add part of a name to follow one, crowd or tilt for the README's tables
 ```
 
@@ -71,6 +71,8 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   pictures of `npm run along`, before and after, from the same distances.
 - A curve hangs from its middle (`HANGS` in `src/core/wave.ts`), where one rides. Hung from its foot, every change of
   the turn threw the rider sideways.
+- Where the wall bends, "along the wall" is not "along x": at a heading of -0.5 the lip comes toward the rider at more
+  than 20 m/s. Whatever steers or chases in `src/core/rider.ts` has to use `headingAt`.
 - Before a gap the wall bends toward the rider (`BENDS`), or it hides the gap. A test looks for the next peak from two
   seconds before each one.
 - The bots correct themselves and know the course, so they hide what is unfair to a person who sees it for the first
