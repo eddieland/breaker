@@ -51,8 +51,9 @@ frightens or annoys, and whether seven lights in 75 seconds are a journey or a j
 - **Riding well makes the wave go away.** The game promises a break at your neck, and the bots show the opposite: the
   three calm ones are about 255 to 345 m ahead of it half of the time, where the water gives only a quarter of its push,
   and the one that pumps about 250 m. The clumsy one is about 210 m ahead.
-- **The calm line is the fastest.** The bot that keeps to the middle needs 77 s, the one that climbs before the gaps 79
-  s, and the one that pumps up and down 78 s. Nothing is gained by daring, so there is nothing to get better at.
+- **The calm line is the fastest.** The bot that keeps to the middle needs 77 s on average, the one that climbs before
+  the gaps 79 s, and the one that pumps up and down 78 s. Nothing is gained by daring, so there is nothing to get better
+  at.
 - **Your best ride is a mark on a small map**, not somebody on the water beside you.
 
 ## 3. What the minutes need
@@ -81,6 +82,17 @@ frightens or annoys, and whether seven lights in 75 seconds are a journey or a j
 - **With a mouse one can fall through the sea.** Below the roof of the long rooms, far out past the foot of the wave,
   the rider finds no water, sinks for ever and may even get home down there. Hands that steer at random do it often, the
   bots never. By tilt it is mended (`floatOn` in `src/core/lean.ts`); the same belongs in `stepRider`.
+- **Under the roof of a room the board can swing through the eyes.** A rider who goes up and over the ceiling has the
+  board overhead, and coming off it the board fills the picture for a few frames
+  (`npm run along -- <folder> --step 5 --from 1385 --to 1405`). Rarer than it was, since the square room turns less, but
+  not gone.
+- **A fall at the first leap costs up to 15 seconds.** The next try starts before the square room, at 930. Starting at
+  the room's mouth instead (1520 to 1610 were tried) either comes down on top of the roof or so close to the edge that
+  unsteady hands fall there again and again. It needs a longer wall between the room and the leap.
+- **The board can skim without being wet.** Between 15 and 35 cm over the water the rider neither touches nor flies, so
+  the water gives no push there: about one second in twenty, for over a second at a time. Calling it wet (`touch` in
+  `src/core/rider.ts`) is one line, but the clumsy hands then fall more often, so it needs its own change and its own
+  look at the tables.
 - **WebGPU on iPhones** stays off until it has been seen drawing on a real one. It matters for the page that a phone
   gets and for riding by tilt.
 - **A computer with a touch screen and no mouse** gets the phone's page, and so does a tablet. A computer without a

@@ -118,6 +118,26 @@ test('whoever holds the key and looks along the wall stays on this side of it', 
     }
 })
 
+test('whoever falls in again lands on the face, not on the back, also with eyes that look too far in', () => {
+    const rider = createRider()
+    for (const x of DROPS) {
+        for (const off of [-0.2, 0, 0.1, 0.2, 0.35]) {
+            dropIn(rider, x)
+            let highest = 0
+            for (let i = 0; i < 120 * 4; i++) {
+                // The eyes find their way along the wall within two seconds.
+                const yaw = 0.08 + headingAt(rider.x) + off * Math.max(0, 1 - i / 240)
+                stepRider(rider, { side: 1, ahead: 0, yaw })
+                if (i < 240 && rider.contact === 1) {
+                    highest = Math.max(highest, rider.up)
+                }
+                assert.equal(rider.state, 'riding', `dropped at ${x}, eyes ${off} off, at ${rider.x}`)
+            }
+            assert.ok(highest < 1, `dropped at ${x}, eyes ${off} off: ${highest} of the way up`)
+        }
+    }
+})
+
 test('a fall puts the rider back in the air over water', () => {
     const rider = createRider()
     for (const x of DROPS) {

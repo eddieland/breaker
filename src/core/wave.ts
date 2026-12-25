@@ -248,7 +248,7 @@ export const FINISH_M = 4200
 /** This far behind the throwing lip the room has fallen in. */
 export const CLOSED_M = 92
 /** Where a rider falls in again, and how far behind the break then is. */
-export const DROPS = [0, 540, 930, 1590, 1900, 2290, 2640, 2975, 3290] as const
+export const DROPS = [0, 540, 930, 1900, 2290, 2640, 2975, 3290] as const
 
 /** What the wave is at one place, now. */
 export interface Slice {

@@ -72,7 +72,7 @@ By bots, not by people: `npm run bot -- crowd`, 24 slightly different riders of 
 | keeps to the middle                     | 24       | 24             | 0.0          | 72 to 79 s  |
 | climbs before the gaps                  | 24       | 24             | 0.0          | 77 to 80 s  |
 | pumps up and down                       | 24       | 23             | 0.0          | 76 to 83 s  |
-| clumsy: late eyes, lets go now and then | 24       | 5              | 2.3          | 75 to 169 s |
+| clumsy: late eyes, lets go now and then | 24       | 5              | 2.5          | 75 to 223 s |
 
 The same late, trembling hands with a mouse and by tilt, from invented sensor readings: `npm run bot -- tilt`, 24 of
 each. They are not the hands of the table above, which are never late.
@@ -81,15 +81,15 @@ each. They are not the hands of the table above, which are never late.
 | ---------------------------------- | -------- | -------------- | ------------ | ----------- |
 | steady, with a mouse               | 24       | 20             | 0.2          | 78 to 103 s |
 | steady, by tilt                    | 24       | 24             | 0.0          | 64 to 65 s  |
-| carves up and down, with a mouse   | 24       | 7              | 1.4          | 69 to 125 s |
+| carves up and down, with a mouse   | 24       | 7              | 1.1          | 69 to 130 s |
 | carves up and down, by tilt        | 24       | 24             | 0.0          | 64 to 67 s  |
-| clumsy, with a mouse               | 24       | 11             | 1.0          | 75 to 128 s |
-| clumsy, by tilt                    | 24       | 21             | 0.1          | 62 to 71 s  |
+| clumsy, with a mouse               | 24       | 11             | 1.0          | 75 to 121 s |
+| clumsy, by tilt                    | 24       | 21             | 0.1          | 62 to 78 s  |
 | clumsy, by tilt, lying on the back | 24       | 19             | 0.3          | 62 to 93 s  |
 
 By tilt the break runs up to 20 m/s harder after whoever gets away from it, so it is about 150 m behind instead of 300.
 Two more rules differ: a lean works on any wall, and the flat sea in front of the wave carries (`src/core/lean.ts`). A
-phone held still between 3 and 8 degrees to the right gets home as well, with a fall or more on the way; below that and
+phone held still between 4 and 8 degrees to the right gets home as well, with a fall or more on the way; below that and
 from 10 degrees on it never gets there.
 
 A flick of 16 degrees in 80 ms is felt about one picture late (at 60 a second), a slow lean 0.4 degrees behind, and a
