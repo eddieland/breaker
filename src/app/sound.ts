@@ -84,14 +84,14 @@ function build(ctx: AudioContext) {
 /** Roots in Hz: where the course changes, the ground note does. */
 const ROOTS: readonly (readonly [number, number])[] = [
     [0, 55],
-    [780, 49],
-    [1310, 65.4],
-    [1680, 43.65],
-    [2130, 73.4],
-    [2580, 65.4],
-    [2905, 55],
-    [3300, 36.7],
-    [3850, 73.4],
+    [500, 73.4],
+    [1080, 43.65],
+    [1735, 49],
+    [2480, 65.4],
+    [2790, 58.3],
+    [2960, 41.2],
+    [3560, 36.7],
+    [4200, 73.4],
 ]
 
 export function createSound() {

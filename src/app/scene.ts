@@ -23,6 +23,7 @@ import type { Rider } from '../core/rider.ts'
 import { paceAt } from '../core/rider.ts'
 import { createRng } from '../core/rng.ts'
 import { Curve, FACE, createSlice, rowOf, sliceAt, smooth } from '../core/wave.ts'
+import { createMood, moodAt, parts } from './moods.ts'
 import {
     LINES,
     createDropMaterial,
@@ -34,6 +35,8 @@ import {
 import { columnTexture, paintWater, sliceTexture } from './textures.ts'
 
 const LIP_POINTS = 256
+/** What of the light goes with the water, and not with the rider. */
+const WATER = ['deep', 'jade', 'glow', 'foam'] as const
 const DROPS = 420
 const FLECKS = 260
 
@@ -103,8 +106,8 @@ export function buildScene(columns: number, drops: number) {
     scene.name = 'breaker'
     const light = createLight()
     const noise = paintWater()
-    const table = columnTexture(columns)
-    const lip = columnTexture(LIP_POINTS)
+    const table = columnTexture(columns, 6)
+    const lip = columnTexture(LIP_POINTS, 2)
 
     const sea = new Mesh(
         gridGeometry(columns),
@@ -175,6 +178,16 @@ export function buildScene(columns: number, drops: number) {
     const side = new Vector3()
     const face = new Vector3()
 
+    const here = createMood()
+    const all = parts()
+    const moveLight = (x: number): void => {
+        moodAt(x, here, all)
+        for (const part of all) {
+            light.mood[part].value.fromArray(here[part])
+        }
+        light.sun.value.copy(light.mood.sunAt.value).normalize()
+    }
+
     /** Write what the wave is at every column; the graphics card does the rest. */
     const moveSea = (rider: Rider): void => {
         const { data } = table
@@ -183,13 +196,24 @@ export function buildScene(columns: number, drops: number) {
             sliceAt(x, rider.breakX, slice)
             const a = i * 4
             data[a] = x
-            data[a + 1] = slice.footZ
+            data[a + 1] = slice.wallZ
             data[a + 2] = slice.heightM
             data[a + 3] = rowOf(slice.turnDeg)
             const b = (columns + i) * 4
-            data[b] = slice.foam
-            data[b + 1] = x - rider.breakX
-            data[b + 2] = slice.turnDeg
+            data[b] = slice.shape
+            data[b + 1] = slice.shape2
+            data[b + 2] = slice.mix
+            data[b + 3] = slice.wide
+            const c = (columns * 2 + i) * 4
+            data[c] = slice.foam
+            data[c + 1] = x - rider.breakX
+            data[c + 2] = slice.turnDeg
+            moodAt(x, here, WATER)
+            data.set(here.deep, (columns * 3 + i) * 4)
+            data[(columns * 3 + i) * 4 + 3] = here.foam[0]
+            data.set(here.jade, (columns * 4 + i) * 4)
+            data[(columns * 4 + i) * 4 + 3] = here.foam[1]
+            data.set(here.glow, (columns * 5 + i) * 4)
         }
         table.texture.needsUpdate = true
         for (let i = 0; i < LIP_POINTS; i++) {
@@ -205,7 +229,7 @@ export function buildScene(columns: number, drops: number) {
             lip.data[a + 3] = wild * smooth(240, 20, far)
             lip.data[b] = far
             lip.data[b + 1] = slice.heightM * 0.12
-            lip.data[b + 2] = slice.footZ + slice.heightM * 0.1
+            lip.data[b + 2] = curve.zAt(0) + slice.heightM * 0.1
             lip.data[b + 3] = wild * smooth(-25, -75, far)
         }
         lip.texture.needsUpdate = true
@@ -293,6 +317,7 @@ export function buildScene(columns: number, drops: number) {
             light.timeS.value += dtS
             light.inside.value += (rider.inside - light.inside.value) * Math.min(1, dtS * 4)
             sky.position.copy(camera.position)
+            moveLight(rider.x)
             moveSea(rider)
             throwDrops(rider, dtS)
             drawDrops(camera, rider, dtS)

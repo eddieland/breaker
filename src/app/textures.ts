@@ -12,7 +12,7 @@ import {
 } from 'three'
 
 import { createRng } from '../core/rng.ts'
-import { ACROSS, ROWS, SLICES } from '../core/wave.ts'
+import { ACROSS, ROWS, SHAPES, SLICES } from '../core/wave.ts'
 
 const SIDE = 512
 
@@ -116,10 +116,11 @@ function floats(name: string, data: Float32Array<ArrayBuffer>, width: number, he
 
 /** The same table of curves the rider touches. */
 export function sliceTexture(): DataTexture {
-    return floats('wave-slices', Float32Array.from(SLICES), ACROSS, ROWS)
+    return floats('wave-slices', Float32Array.from(SLICES), ACROSS, ROWS * SHAPES.length)
 }
 
-export function columnTexture(columns: number): { texture: DataTexture; data: Float32Array } {
-    const data = new Float32Array(columns * 2 * 4)
-    return { texture: floats('wave-columns', data, columns, 2), data }
+/** A few rows of numbers for every column of the sea. */
+export function columnTexture(columns: number, rows: number): { texture: DataTexture; data: Float32Array } {
+    const data = new Float32Array(columns * rows * 4)
+    return { texture: floats('wave-columns', data, columns, rows), data }
 }

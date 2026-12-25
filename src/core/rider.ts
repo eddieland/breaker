@@ -6,7 +6,19 @@
  * away and you fall. That is the whole of the steering. Height is speed, and the water is quickest just ahead of the
  * break.
  */
-import { ACROSS, CLOSED_M, Curve, FACE, FINISH_M, GAPS, createSlice, sliceAt, smooth } from './wave.ts'
+import {
+    ACROSS,
+    CLOSED_M,
+    Curve,
+    FACE,
+    FINISH_M,
+    GAPS,
+    createSlice,
+    headingAt,
+    sliceAt,
+    smooth,
+    wallAt,
+} from './wave.ts'
 
 export const STEP_S = 1 / 120
 export const GRAVITY = 15
@@ -17,6 +29,11 @@ const PUSH_STEP = 0.9
 const POCKET = 19
 const DRAG = POCKET / 88 ** 2
 export const EYE_M = 1.5
+/**
+ * How hard water that lies under the board holds on to it, in m/s2: over a hump it stays wet, and can be steered, where
+ * it would otherwise skip. It is far too little to keep anybody from flying off an edge.
+ */
+const HOLD = 26
 /** The most the wind between two peaks can do, in m/s2. */
 const WIND = 60
 
@@ -94,13 +111,15 @@ export function dropIn(rider: Rider, x: number): void {
     curve.set(slice)
     // Over a place two thirds up, a second and a half of falling away from it.
     const k = FACE * 0.66
+    // Falling along the wall, whichever way it runs here.
+    const heading = (wallAt(x + 70) - wallAt(x)) / 70
     Object.assign(rider, {
         x,
-        y: curve.yAt(k) + 34,
-        z: curve.zAt(k) - 9,
+        y: curve.yAt(k) + Math.min(34, 10 + slice.heightM * 0.4),
+        z: curve.zAt(k) - 9 - 70 * heading,
         vx: 46,
         vy: -8,
-        vz: 3,
+        vz: 3 + 46 * heading,
         contact: 0,
         up: 0.6,
         landed: 0,
@@ -120,9 +139,12 @@ export function dropFirst(rider: Rider): void {
     rider.graceS = 2.2
 }
 
-/** How fast the break runs along the crest at a place, in m/s. */
+/**
+ * How far the break comes along the course in a second, in m/s. It runs along the wall, as the rider does: where the wall
+ * goes across, both get less far, and neither gains on the other.
+ */
 export function paceAt(x: number): number {
-    return 48 + 5 * smooth(300, 1500, x) + 5 * smooth(2300, 3300, x)
+    return (48 + 5 * smooth(300, 1500, x) + 5 * smooth(2300, 3300, x)) / Math.hypot(1, headingAt(x))
 }
 
 function touch(rider: Rider, step: number): void {
@@ -188,6 +210,11 @@ function touch(rider: Rider, step: number): void {
             rider.landed = Math.max(rider.landed, -into)
         }
         rider.airS = 0
+    } else if (rider.airS < 0.05) {
+        const pull = Math.min(into, HOLD * smooth(0.1, 0.5, ny) * step)
+        rider.vx -= nx * pull
+        rider.vy -= ny * pull
+        rider.vz -= nz * pull
     }
     if (gap < 0.15) {
         rider.contact = 1
@@ -199,7 +226,7 @@ function touch(rider: Rider, step: number): void {
 
 /** The pocket: full from deep under the lip to a little ahead of it, and little left far out. */
 export function pocketAt(aheadM: number): number {
-    return 0.16 + 0.84 * smooth(300, 40, aheadM)
+    return 0.24 + 0.76 * smooth(300, 40, aheadM)
 }
 
 /**
@@ -212,7 +239,8 @@ function guardLip(rider: Rider, hands: Hands, step: number): number {
     }
     const into = hands.yaw - Math.atan2(rider.vz, Math.max(1, rider.vx))
     const lipY = curve.y[FACE - 1] ?? 0
-    const lipZ = curve.z[FACE - 1] ?? 0
+    // Not the lip itself: a hill is flat for a while before it.
+    const lipZ = curve.zAt(FACE * 0.93)
     const held = smooth(0.42, 0.2, into) * smooth(lipY * 0.72, lipY * 0.98, rider.y)
     if (held > 0 && rider.up < 1.4) {
         const high = smooth(lipY * 0.86, lipY * 0.97, rider.y)
@@ -223,9 +251,14 @@ function guardLip(rider: Rider, hands: Hands, step: number): number {
         if (rider.vx > 0 && left > rider.vx ** 2) {
             rider.vx = Math.sqrt(left)
         }
-        const over = rider.z + rider.vz * 0.35 - (lipZ - 2.5)
+        // Where the wall runs toward the rider, the lip comes along with it.
+        const over = rider.z + (rider.vz - rider.vx * headingAt(rider.x)) * 0.35 - (lipZ - 1.5)
         if (over > 0) {
+            const flat = Math.hypot(rider.vx, rider.vz)
             rider.vz -= Math.min(60, over * 14) * held * step
+            if (rider.vx > 0) {
+                rider.vx = Math.sqrt(Math.max(rider.vx ** 2, flat ** 2 - rider.vz ** 2))
+            }
         }
         return held * high
     }
@@ -297,7 +330,7 @@ export function stepRider(rider: Rider, hands: Hands): void {
         const has = rider.vx * ax + rider.vz * az
         const held = guardLip(rider, hands, step)
         const cap = PUSH_CAP * (1 - held * 1.5)
-        const add = Math.min(PUSH_STEP, Math.max(0, cap - has)) * Math.min(1, long) * (1 - wind)
+        const add = Math.min(PUSH_STEP, Math.max(0, cap - has)) * Math.min(1, long) * (1 - wind) * (1 - held)
         if (wet) {
             const into = ax * rider.nx + az * rider.nz
             ax -= rider.nx * into
@@ -321,7 +354,8 @@ export function stepRider(rider: Rider, hands: Hands): void {
     if (wet && speed > 0.1) {
         const steep = Math.sqrt(Math.max(0, 1 - Math.max(0, rider.ny) ** 2))
         const flat = smooth(0.35, 0.12, steep) * smooth(12, 4, rider.y)
-        const slope = Math.max(steep, rider.inside)
+        // A slope that lies back still pushes: from about 30 degrees on it is as good as a wall.
+        const slope = Math.max(Math.min(1, steep * 2.1), rider.inside)
         const gain = POCKET * Math.max(pocketAt(far), rider.inside) * slope * (rider.up < 1.02 ? 1 : 0)
         const pull = (gain * 0.4 - DRAG * speed * speed - flat * (1 - rider.inside) * (4 + speed * 0.35)) * step
         // Most of the push is along the crest, whichever way the board points: the wave runs that way too.

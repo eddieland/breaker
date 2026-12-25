@@ -9,7 +9,7 @@
  */
 import { GRAVITY, STEP_S, stepRider } from './rider.ts'
 import type { Hands, Rider } from './rider.ts'
-import { createSlice, footAt, sliceAt, smooth } from './wave.ts'
+import { createSlice, wallAt, sliceAt, smooth } from './wave.ts'
 
 /** The angle of the board on the wall at a full lean, and how far it hangs down with none, in radians. */
 const FULL = 1.05
@@ -37,7 +37,7 @@ const slice = createSlice()
 const free: Hands = { side: 0, ahead: 0, yaw: 0 }
 
 /** Which way the wall runs here, as the eyes would have to be turned to look along it. */
-export const alongAt = (x: number): number => Math.atan2(footAt(x + 40) - footAt(x - 5), 45)
+export const alongAt = (x: number): number => Math.atan2(wallAt(x + 40) - wallAt(x - 5), 45)
 
 /** The angle on the wall that a lean asks for. Near the lip the board runs along it, unless the lean says over. */
 function climbOf(rider: Rider, lean: number): number {

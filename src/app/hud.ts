@@ -33,7 +33,7 @@ export function createHud(root: HTMLElement, phone: boolean) {
     const points: string[] = []
     for (let x = 0; x <= FINISH_M; x += 14) {
         sliceAt(x, -1e6, slice)
-        const y = TALL - (slice.heightM / 80) * TALL
+        const y = TALL - (slice.heightM / 104) * TALL
         points.push(`${acrossOf(x).toFixed(1)},${y.toFixed(1)}`)
     }
     const shape = `0,${TALL} ${points.join(' ')} ${WIDE},${TALL}`
