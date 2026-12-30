@@ -84,8 +84,8 @@ frightens or annoys, and whether seven lights in 75 seconds are a journey or a j
   bots never. By tilt it is mended (`floatOn` in `src/core/lean.ts`); the same belongs in `stepRider`.
 - **Under the roof of a room the board can swing through the eyes.** A rider who goes up and over the ceiling has the
   board overhead, and coming off it the board fills the picture for a few frames
-  (`npm run along -- <folder> --step 5 --from 1385 --to 1405`). Rarer than it was, since the square room turns less, but
-  not gone.
+  (`pnpm along <folder> --step 5 --from 1385 --to 1405`). Rarer than it was, since the square room turns less, but not
+  gone.
 - **A fall at the first leap costs up to 15 seconds.** The next try starts before the square room, at 930. Starting at
   the room's mouth instead (1520 to 1610 were tried) either comes down on top of the roof or so close to the edge that
   unsteady hands fall there again and again. It needs a longer wall between the room and the leap.

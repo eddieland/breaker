@@ -12,8 +12,8 @@
     "lint": "oxfmt --check && oxlint --type-aware --deny-warnings",
     "fmt": "oxfmt",
     "test": "node --test --test-reporter=spec \"{src,tools}/**/*.test.ts\"",
-    "check": "npm run types && npm run lint && npm test",
-    "verify": "npm run check && npm run build",
+    "check": "pnpm types && pnpm lint && pnpm test",
+    "verify": "pnpm check && pnpm build",
     "ride": "node tools/ride.ts",
     "along": "node tools/along.ts",
     "bot": "node tools/bot.ts"
@@ -33,5 +33,6 @@
   },
   "engines": {
     "node": ">=22.18"
-  }
+  },
+  "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0"
 }

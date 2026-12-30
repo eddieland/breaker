@@ -11,22 +11,22 @@ A game made for fun and for learning. It is meant to wow, and it does not yet (w
 
 ## Commands
 
-npm, and the Node in `.nvmrc`.
+pnpm, and the Node in `.nvmrc`.
 
 ```sh
-npm install
-npm run dev                     # Vite's dev server; the README lists what the address takes
-npm run check                   # types, lint and format check, tests: seconds
-npm run verify                  # check, then the build: run it before every push
-npm run fmt                     # formats in place; do not arrange anything by hand
-npm run build && npm run ride   # opens the built page and rides for a moment, a minute; --shots <folder> keeps pictures
-npm run ride -- --at <address>  # the same on a page that is already up, at its real address
-npm run along -- <folder>       # a picture every 130 m of the course from a bot's eyes; --step, --from, --to, --back
-npm run bot                     # one ride of each bot; add part of a name to follow one, crowd or tilt for the README's tables
+pnpm install
+pnpm dev                        # Vite's dev server; the README lists what the address takes
+pnpm check                      # types, lint and format check, tests: seconds
+pnpm verify                     # check, then the build: run it before every push
+pnpm fmt                        # formats in place; do not arrange anything by hand
+pnpm build && pnpm ride         # opens the built page and rides for a moment, a minute; --shots <folder> keeps pictures
+pnpm ride --at <address>        # the same on a page that is already up, at its real address
+pnpm along <folder>             # a picture every 130 m of the course from a bot's eyes; --step, --from, --to, --back
+pnpm bot                        # one ride of each bot; add part of a name to follow one, crowd or tilt for the README's tables
 ```
 
-You cannot see or feel the game. After a change to the picture, keep the pictures of `npm run ride` and open them. It
-needs Chromium once (`npx playwright install chromium`) and draws in software: never quote a speed from it.
+You cannot see or feel the game. After a change to the picture, keep the pictures of `pnpm ride` and open them. It needs
+Chromium once (`pnpm exec playwright install chromium`) and draws in software: never quote a speed from it.
 
 ## How to work
 
@@ -38,8 +38,8 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   before it merges. Leave merging to the owner unless they say otherwise.
 - **A preview is built only when a pull request asks for one**, with the label `preview`:
   `gh api repos/eddieland/breaker/issues/<number>/labels -f 'labels[]=preview'`. Ask when the owner should look at or
-  play something, not for a check that `npm run ride` can do here. The address is on the pull request about a minute
-  later. The same label again gives the newest commit.
+  play something, not for a check that `pnpm ride` can do here. The address is on the pull request about a minute later.
+  The same label again gives the newest commit.
 - CI has one required job, `ci-passed`, which needs all the others. Add each new job to its `needs`.
 - Record in the repository what a future session needs (a decision, a trap, a measurement): nothing else is kept.
 
@@ -64,11 +64,11 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
 
 ## Traps
 
-- **`src/core` is deterministic**: no three, no page, no clock, no `Math.random`. Run `npm run bot -- crowd` before and
-  after a change to the wave or the rider, and update the README's table.
+- **`src/core` is deterministic**: no three, no page, no clock, no `Math.random`. Run `pnpm bot crowd` before and after
+  a change to the wave or the rider, and update the README's table.
 - **Height does not make a wall look different.** From the board the angle to the lip depends on the curve and the turn
   only, so 48 m and 78 m look the same. A new stretch needs another curve, width, heading or light, and is judged in the
-  pictures of `npm run along`, before and after, from the same distances.
+  pictures of `pnpm along`, before and after, from the same distances.
 - A curve hangs from its middle (`HANGS` in `src/core/wave.ts`), where one rides. Hung from its foot, every change of
   the turn threw the rider sideways.
 - Where the wall bends, "along the wall" is not "along x": at a heading of -0.5 the lip comes toward the rider at more
@@ -79,8 +79,8 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   time.
 - A best ride is kept as places along the course, four a second (`KEEP` and `KEEP_TILT` in `src/app/main.ts`). A change
   to the course or to how fast one rides makes the kept rides wrong: give the store a new name.
-- A frame of the whole sea takes a second or two in software. `npm run ride` moves the game without drawing and draws
-  only what it looks at.
+- A frame of the whole sea takes a second or two in software. `pnpm ride` moves the game without drawing and draws only
+  what it looks at.
 - Chromium without a window puts a locked mouse back after every move, which cancels it out. Send `mousemove` events to
   turn the eyes, as `tools/ride.ts` does.
 - Until the game has started, `globalThis.breaker` is the page's `<div id="breaker">`, since a browser names elements by
@@ -90,6 +90,6 @@ needs Chromium once (`npx playwright install chromium`) and draws in software: n
   header blocks the sensors today; a `Permissions-Policy` would have to leave `accelerometer`, `gyroscope` and
   `screen-wake-lock` alone. Chrome sends no readings while a phone lies still, so silence is not a fault.
 - Rides by tilt are bots' rides on invented readings (`tools/phone.ts`): nobody has felt one yet. After a change to it,
-  run `npm run bot -- tilt` and update the README's second table.
+  run `pnpm bot tilt` and update the README's second table.
 - `?step=1` stops the game's clock but not the browser's: styles still move in real time.
 - Look up a three symbol in `node_modules/three` before you use it: older releases differ.

@@ -2,9 +2,9 @@
  * Pictures of the whole course from the rider's eyes. A bot rides it here, and the built page is put where the bot was,
  * so the same distances give the same views before and after a change to the wave.
  *
- *   npm run build && npm run along -- <folder>              a picture every 130 m
- *   npm run along -- <folder> --step 50 --from 900 --to 1400
- *   npm run along -- <folder> --back                        looks back at the break instead
+ *   pnpm build && pnpm along <folder>                       a picture every 130 m
+ *   pnpm along <folder> --step 50 --from 900 --to 1400
+ *   pnpm along <folder> --back                              looks back at the break instead
  *
  * It draws in software: a picture takes a few seconds.
  */

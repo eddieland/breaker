@@ -2,10 +2,10 @@
  * Opens the built page as on a computer, clicks, and rides for a moment with the mouse and the keyboard. Then opens it
  * as a phone does: the wave rides itself, and after a tap, a no, another tap and a yes, it is ridden by tilting.
  *
- *   npm run build && npm run ride                      the page in dist/
- *   npm run ride -- --at https://example.com/          a page somewhere else, at its real address
+ *   pnpm build && pnpm ride                            the page in dist/
+ *   pnpm ride --at https://example.com/                a page somewhere else, at its real address
  *                                                      (behind a proxy: NODE_USE_ENV_PROXY=1 in front of it)
- *   npm run ride -- --shots <folder>                   keeps a picture of the start, the ride and the phone's pages
+ *   pnpm ride --shots <folder>                         keeps a picture of the start, the ride and the phone's pages
  *
  * It draws in software on WebGL 2: it proves what is drawn and how the game answers, never how fast or how it feels.
  * It does not notice a sea that stands still or a board that is missing: open the pictures.
@@ -153,7 +153,7 @@ const ready = (page: Page) =>
     page.waitForFunction(() => 'advance' in (globalThis.breaker ?? {}), null, { timeout: 60_000 })
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run npm run build')
+assert.ok(options.at !== undefined || existsSync(`${root}/dist/index.html`), 'no page in dist/: run pnpm build')
 const server = options.at === undefined ? await preview({ root, logLevel: 'error' }) : null
 const address = options.at ?? server?.resolvedUrls?.local[0] ?? ''
 const { shots } = options
