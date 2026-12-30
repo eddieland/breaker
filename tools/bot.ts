@@ -1,6 +1,6 @@
 /**
- * Riders without eyes: they show what the wave asks for, and how hard it is. Run: npm run bot, npm run bot -- crowd, or
- * npm run bot -- tilt.
+ * Riders without eyes: they show what the wave asks for, and how hard it is. Run: pnpm bot, pnpm bot crowd, or
+ * pnpm bot tilt.
  */
 import { createRider, dropFirst, dropIn, stepRider } from '../src/core/rider.ts'
 import type { Hands, Rider } from '../src/core/rider.ts'

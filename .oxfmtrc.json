@@ -10,5 +10,5 @@
   "sortImports": {
     "groups": ["builtin", "external", ["parent", "sibling", "index"], "style", "unknown"]
   },
-  "ignorePatterns": ["package-lock.json"]
+  "ignorePatterns": ["pnpm-lock.yaml"]
 }

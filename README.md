@@ -13,8 +13,8 @@ renderer setup, the resolution governor, the seeded random numbers and two small
 ## Run it
 
 ```sh
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open the address it prints on a computer and click. Then:
@@ -62,7 +62,7 @@ sensors say into a lean and `lean.ts` turns the lean into a ride. `src/app` is t
 
 ## Measured
 
-By bots, not by people: `npm run bot -- crowd`, 24 slightly different riders of each kind.
+By bots, not by people: `pnpm bot crowd`, 24 slightly different riders of each kind.
 
 |                                         | get home | without a fall | falls a ride | time        |
 | --------------------------------------- | -------- | -------------- | ------------ | ----------- |
@@ -74,8 +74,8 @@ By bots, not by people: `npm run bot -- crowd`, 24 slightly different riders of 
 | pumps up and down                       | 24       | 23             | 0.0          | 76 to 83 s  |
 | clumsy: late eyes, lets go now and then | 24       | 5              | 2.5          | 75 to 223 s |
 
-The same late, trembling hands with a mouse and by tilt, from invented sensor readings: `npm run bot -- tilt`, 24 of
-each. They are not the hands of the table above, which are never late.
+The same late, trembling hands with a mouse and by tilt, from invented sensor readings: `pnpm bot tilt`, 24 of each.
+They are not the hands of the table above, which are never late.
 
 |                                    | get home | without a fall | falls a ride | time        |
 | ---------------------------------- | -------- | -------------- | ------------ | ----------- |
